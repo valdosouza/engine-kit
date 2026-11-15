@@ -1,0 +1,6 @@
+{
+ "collected_at": "2026-03-20",
+ "source": "the plan's usage screen, read by the governance session before generating",
+ "weekly": {"used_pct": 41, "renews_at": "2026-03-23T09:00:00Z", "by_model": {"model-a": 55}},
+ "extra": {"spent": 12.5, "limit": 50.0, "currency": "USD", "pct": 25}
+}

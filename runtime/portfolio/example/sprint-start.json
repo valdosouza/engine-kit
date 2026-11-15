@@ -1,0 +1,28 @@
+{
+ "format": 1,
+ "today": "2026-03-16",
+ "capacity": 15.0,
+ "portfolio_velocity": {"steps": 1, "real": 4.0, "estimated": 3.0, "factor": 1.3333333333333333},
+ "milestones": [
+  {"id": "M1", "name": "Orders go live", "active": true, "ready_steps": 2, "ready_days": [3, 3], "to_decide_steps": 2,
+   "to_decide_days": [4, 7], "stock": 3.0, "coverage": 0.8888888888888888, "light": "red", "summary": {"done": 1, "total": 7}},
+  {"id": "D1", "name": "Hardening after go-live", "active": false, "ready_steps": 0, "ready_days": [0, 0], "to_decide_steps": 2,
+   "to_decide_days": [3, 4], "stock": 0.0, "coverage": null, "light": null, "summary": {"done": 0, "total": 2}}
+ ],
+ "projects": {
+  "acme-api": {"summary": {"done": 1, "total": 6}, "last_note": "2026-03-10", "steps": {
+   "ORD.E1.P1": {"rung": 6, "done": true, "ready": false, "to_decide": false, "impeded": false, "estimate": [2, 4], "start": "2026-03-02", "end": "2026-03-06"},
+   "ORD.E1.P2": {"rung": 4, "done": false, "ready": true, "to_decide": false, "impeded": false, "estimate": [2, 2], "start": "2026-03-09", "end": null},
+   "ORD.E1.P3": {"rung": 1, "done": false, "ready": false, "to_decide": true, "impeded": false, "estimate": [1, 2], "start": null, "end": null},
+   "ORD.E2.P1": {"rung": 2, "done": false, "ready": true, "to_decide": false, "impeded": false, "estimate": [1, 1], "start": null, "end": null},
+   "AUTH.E1.P1": {"rung": 1, "done": false, "ready": false, "to_decide": true, "impeded": false, "estimate": [1, 1], "start": null, "end": null},
+   "AUTH.E1.P2": {"rung": 1, "done": false, "ready": false, "to_decide": true, "impeded": false, "estimate": [2, 3], "start": null, "end": null}}},
+  "acme-web": {"summary": {"done": 0, "total": 3}, "last_note": "2026-02-12", "steps": {
+   "INV.E1.P1": {"rung": 3, "done": false, "ready": false, "to_decide": false, "impeded": false, "estimate": [2, 3], "start": null, "end": null},
+   "INV.E1.P2": {"rung": 3, "done": false, "ready": true, "to_decide": false, "impeded": false, "estimate": [1, 1], "start": null, "end": null},
+   "INV.E2.P1": {"rung": 1, "done": false, "ready": false, "to_decide": true, "impeded": false, "estimate": [3, 3], "start": null, "end": null}}},
+  "orders-sync": {"summary": {"done": 0, "total": 2}, "last_note": "2026-03-16", "steps": {
+   "SYNC.E1.P1": {"rung": 5, "done": false, "ready": false, "to_decide": false, "impeded": true, "estimate": [2, 2], "start": "2026-03-01", "end": null},
+   "SYNC.E1.P2": {"rung": 4, "done": false, "ready": false, "to_decide": true, "impeded": false, "estimate": [3, 5], "start": "2026-03-16", "end": null}}}
+ }
+}

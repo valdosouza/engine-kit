@@ -1,0 +1,41 @@
+{
+  "front": "orders-refunds",
+  "defaults": {
+    "branch": "feature/orders-refunds",
+    "base": "main",
+    "remote": "origin",
+    "host": "github",
+    "visibility": "private"
+  },
+  "secret_patterns": [".env", ".env.*"],
+  "secret_allowed": [".env.example"],
+  "repositories": [
+    {
+      "name": "orders-api",
+      "path": "../orders-api",
+      "remote_url": "git@github.com:acme/orders-api.git",
+      "message": "feat: refund reason codes in the orders API\n\nAdds the reason code to the refund endpoint and its validation.",
+      "pr_title": "Refund reason codes (orders-api)"
+    },
+    {
+      "name": "orders-db",
+      "path": "../orders-db",
+      "github_repo": "acme/orders-db",
+      "message": "feat: refund reason table and seed"
+    },
+    {
+      "name": "orders-docs",
+      "path": "../orders-docs",
+      "host": "other",
+      "remote_url": "https://git.example.invalid/acme/orders-docs.git",
+      "base": "trunk",
+      "message": "docs: refund reason codes"
+    },
+    {
+      "name": "orders-scripts",
+      "path": "../orders-scripts",
+      "host": "none",
+      "message": "chore: local helper for the refund export"
+    }
+  ]
+}

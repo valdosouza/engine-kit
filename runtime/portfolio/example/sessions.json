@@ -1,0 +1,16 @@
+{
+ "collected_at": "2026-03-20",
+ "source": "the open sessions, listed by the governance session before generating",
+ "folders": {
+  "acme-api": "/work/acme-api",
+  "acme-web": "/work/acme-web",
+  "orders-sync": "/work/orders-sync",
+  "governance": "/work/governance"
+ },
+ "sessions": [
+  {"id": "session-12", "title": "acme-api: token lifetime", "folder": "/work/acme-api", "subject": "acme-api:AUTH", "last_activity": "2026-03-18"},
+  {"id": "session-13", "title": "acme-api: token refresh", "folder": "/work/acme-api/src", "subject": "acme-api:AUTH", "last_activity": "2026-03-19"},
+  {"id": "session-14", "title": "invoices and the sync", "folder": "/work/acme-web", "projects": ["acme-web", "orders-sync"], "last_activity": "2026-03-19"},
+  {"id": "session-15", "title": "governance: day queue", "folder": "/work/governance", "last_activity": "2026-03-20"}
+ ]
+}

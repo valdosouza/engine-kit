@@ -1,0 +1,11 @@
+Engine Kit
+Copyright 2026 Valdo Souza
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It adapts techniques from harness-kit (https://github.com/romabeckman/harness-kit),
+Copyright (c) 2026 Romario Beckman, MIT License. No code or text of harness-kit is
+included; its notice is kept in THIRD-PARTY-NOTICES.md.
+
+The names "Engine Kit" and "engine-kit" are not licensed under the Apache License:
+section 6 of the license grants no permission to use them.
