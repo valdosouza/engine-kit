@@ -1,6 +1,6 @@
 ---
 name: encoding-safe-edit
-description: Use when a source file kept in a legacy code page (not UTF-8) must be edited, or when accents turn into replacement characters - "the accents broke", "edit this old unit", "repair the corrupted file". Detect before the edit, edit in the file's own encoding, check the bytes after, repair from an intact copy. Never converts an encoding as a side effect.
+description: Use when a source file kept in a legacy code page (not UTF-8) must be edited, or when accents turn into replacement characters - "the accents broke", "edit this old source file", "repair the corrupted file". Detect before the edit, edit in the file's own encoding, check the bytes after, repair from an intact copy. Never converts an encoding as a side effect.
 ---
 
 # Skill: Encoding-safe edit (a legacy code page survives the assistant)
@@ -139,7 +139,7 @@ Tell the person whenever a file was repaired or edited on disk:
 |---|---|---|
 | The standard edit tool on a legacy file | it reads and writes UTF-8: every accent in the file is destroyed, not only the edited line | detect, then the byte-level replace |
 | "It is a small edit" | the damage is per file, not per edit | the protocol on every file, every time |
-| Converting the file to UTF-8 "to be safe" | the compiler, the forms and every other tool of that tree read the code page | a conversion is a decision with a list, never a side effect |
+| Converting the file to UTF-8 "to be safe" | the compiler, the visual designers and every other tool of that tree read the code page | a conversion is a decision with a list, never a side effect |
 | Fixing replacement characters by retyping the accents from memory | a wrong word in a message or a field name ships | the dictionary technique; a person for what it leaves |
 | Trusting a search that still shows the text | the search read the editor's buffer | scan the bytes |
 | Skipping the check because the tool printed "clean" | a wrong code page writes a wrong accent, with no replacement character | read the diff: only the intended lines |

@@ -164,7 +164,7 @@ case as an agent of its own (the [`AGENT`](../../../templates/AGENT.template.md)
 |---|---|---|
 | execution | what can be coded now: the next step, what it proves, the decisions it uses, which project's code it is | "open the card of this step?" |
 | decision | the open questions that hold a step, the one that unlocks most first - one per message, self-contained, two to four options, the recommendation first; the owner's answer is repeated in the owner's words, with where it must be recorded | the next question |
-| pending | only what depends on the owner or on a third party: release words waiting, proofs outside, dates of an outside authority coming close | "which one first?" |
+| pending | only what depends on the owner or on a third party: release words waiting, proofs outside, outside deadlines coming close | "which one first?" |
 
 The answer fits a phone screen: about a dozen lines, the counts on the first, no wide table,
 a step's id once and its name afterwards, the source and its date said (and said to be old

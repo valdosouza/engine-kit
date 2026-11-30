@@ -9,8 +9,8 @@ closing is how the work comes back to governance: what is not in the files when 
 ends did not happen. The knowledge side of the same moment is
 [`close-and-retain`](../../close-and-retain/SKILL.md); this page is the portfolio side.
 
-Distilled from case zero - the modernization of a legacy business application. Two rules
-here are corrections of real closings: a front closed leaving "the commit waits for the
+Distilled from case zero - the modernization of a legacy business application. The rules
+of section 1 are corrections of real closings: a front closed leaving "the commit waits for the
 release word" inside its proofs, and the governance session corrected and committed the
 file for it; a decision recorded by one session was committed by another; the panel that
 the fronts regenerated had no owner. Hence **one owner per file** (T140).

@@ -7,6 +7,18 @@ Newest first. Every entry: what changed, why, and where the evidence came from
 
 ## [Unreleased]
 
+- **Hygiene read of the parity entry (2026-11-30)**. The text the parity entry below
+  brought (39 files, about 4,600 added lines) was read whole for what identifies a case
+  beyond the deny-list's words. No name, path, address or domain rule was found. Reworded:
+  in `agents/build-cleaner.md`, the description of the case and five terms of the
+  workflow and the fix table that named one toolchain's own vocabulary; in `skills/encoding-safe-edit`, one
+  trigger phrase and one anti-pattern, for the same reason; in `rhythm.md` (T145) a
+  phrase that pointed at the case's domain; in `front-close.md` a count that did not match
+  its list; in the entry below, one word about what the case publishes. Kept, as evidence
+  that identifies nobody: the measurements of section 1.9 of batch execution and of the
+  independent reading. The read was done by the assistant at the owner's request: the
+  person's read that `AGENTS.md` asks for before a release is still the owner's, and so is
+  the ten-word comparison against BMAD-METHOD. No rule changed.
 - **Parity with case zero's base (2026-11-30)**. The first parity read between the kit and
   the base it was distilled from, two weeks after the convergence of 2026-11-15. Everything
   that base had learned since entered the kit as method; an independent audit of the 72
@@ -52,7 +64,7 @@ Newest first. Every entry: what changed, why, and where the evidence came from
     case's own adaptation; the ten-word comparison against that project **was not run** and
     is owed before the release that ships it.
   - **Left out, on purpose**: the case's own agents for its domain, its stack and its
-    stores (case content); a tracking agent per subject (kept as the design note T145: an
+    release channels (case content); a tracking agent per subject (kept as the design note T145: an
     agent adds always-on cost, [EK#15](DECISIONS.md)); a parity tool (the read is a
     procedure in `INSTALLATION.md` for now). Still open from the audit: the migration does
     not warn when `scope_line` is unset; the portability proof (T100) has no written

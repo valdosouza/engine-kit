@@ -9,7 +9,7 @@ tools: [read, search, edit, terminal]
 **Scope**: method
 **Maturity**: candidate
 
-Ran in one case - a legacy desktop application on a compiled toolchain, where every session
+Ran in one case - a legacy business application on a compiled toolchain, where every session
 that needed a build used to ask the owner to compile; its fix table is the one that case's
 runs settled on. Optional: only a stack with a compile step needs it.
 
@@ -58,12 +58,12 @@ toolchain ([`env-setup`](env-setup.md)).
 
 1. **Build.** The registered build, with a timeout that fits it. It must be registered as a
    **full rebuild** into an output folder of its own - an incremental build reports only
-   the units it recompiled, and zero would mean nothing; when the registration is
+   the files it recompiled, and zero would mean nothing; when the registration is
    incremental, say so and ask for it to be changed before counting. Never two builds of
    the same project at once. Read the summary, not the console.
 2. **Classify every item.**
    - **An error**: in build mode, report and stop. In clean mode, fix it only when the cause
-     is obvious and local (a mistyped identifier, a missing import of a unit that exists);
+     is obvious and local (a mistyped identifier, a missing import of a module that exists);
      an error that needs a design choice is reported.
    - **A file outside the project's folder** (a third-party library, the runtime's own
      sources, generated code): never edited; reported.
@@ -85,8 +85,8 @@ By the class of the diagnostic - the compiler's own code for it goes in the repo
 |---|---|
 | A variable declared and never used | remove the declaration - after checking that no branch of conditional compilation of another configuration uses it |
 | A value assigned and never used | when the right side has a side effect, keep the call and drop the assignment; with none, remove the assignment; in doubt about the side effect, keep the call. A target left with no use at all loses its declaration too |
-| A private symbol never used | remove it only when a search of the whole project, resource and form files included, finds no use; a routine switched off on purpose by a conditional symbol is not touched |
-| An inline routine not expanded for a missing import | add the import the message names |
+| A private symbol never used | remove it only when a search of the whole project, resource and layout files included, finds no use; a routine switched off on purpose by conditional compilation is not touched |
+| An optimisation the compiler skipped for a missing import | add the import the message names |
 | A variable that may be uninitialised; a result that may be undefined | initialise with the type's neutral value at the right point **only** when the paths that leave it undefined never read it, or the garbage read never reaches anything observable (every caller discards it - checked by search). When the garbage can reach a screen, a database, a file, a message, a calculation or a decision, it is a **bug**: report it with the exact path, because the fix changes behaviour |
 | An implicit conversion (between string kinds, between number kinds) | the explicit cast that states the same conversion |
 | A deprecated or platform-bound symbol | the named replacement only when it is equivalent; otherwise report |
