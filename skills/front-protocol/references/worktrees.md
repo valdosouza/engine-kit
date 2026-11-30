@@ -64,6 +64,14 @@ Every link goes into the prompt's "Outside git" list as `link -> target (kind)`,
 `git status` never shows it and a clean-up that forgets it either leaves debris or, worse,
 deletes through it.
 
+**The end of a worktree.** A front that closed leaves its worktree behind; after a few
+fronts the same project exists in several folders and nobody can say which holds the truth.
+The [`workspace-cleaner`](../../../agents/workspace-cleaner.md) agent proves that each
+leftover is whole on the remote - no commit only there, no real uncommitted change, its
+ignored configuration equal to the main folder's, nobody using it - and only then removes
+it; the branch stays. It runs in check mode by default and removes only with the owner's
+quoted word.
+
 ## 4. Data
 
 - **Read-only sessions** against shared databases; prove once per session that a write is

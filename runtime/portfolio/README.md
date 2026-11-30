@@ -1,4 +1,4 @@
-# Portfolio tools - the work-tree checker and the panel
+# Portfolio tools - the work-tree checker, the panel, the board and the queues
 
 **Scope**: method
 
@@ -14,18 +14,29 @@ file and runs no command.
 
 On top of it, [`panel.py`](panel.py) (T122, T123) turns the same measure into the day queue,
 the panel page and the decision view per project - see [The panel](#the-panel) below.
+[`board.py`](board.py) (T133) and the three queues - [`exec_queue.py`](exec_queue.py) (T134),
+[`decision_queue.py`](decision_queue.py) (T135) and
+[`dependency_queue.py`](dependency_queue.py) (T136) - turn it into pages whose buttons copy the
+prompt that opens a session, with a lock that keeps two sessions off the same work - see
+[The board and the three queues](#the-board-and-the-three-queues).
 
 ## Files
 
 | File | Job | Inputs | Example | Technique |
 |---|---|---|---|---|
-| [`check_tree.py`](check_tree.py) | Checks the format and derives the counts; a readable report or, with `--json`, everything as JSON on stdout | `<data-dir>`, `--json`, `--today`, `--capacity`, `--notes` | `python runtime/portfolio/check_tree.py <governance>/data --notes <governance>/notes.md` | T117 |
+| [`check_tree.py`](check_tree.py) | Checks the format and derives the counts; a readable report or, with `--json`, everything as JSON on stdout | `<data-dir>`, `--json`, `--today`, `--capacity`, `--notes`, `--session-words` | `python runtime/portfolio/check_tree.py <governance>/data --notes <governance>/notes.md` | T117, T137 |
 | [`example/data/`](example/data/milestones.md) | A fictional portfolio: `acme-api`, `acme-web`, `orders-sync` and their milestones, plus a registered-only `_registered.md` | - | see below | - |
 | [`panel.py`](panel.py) | Runs the checker in-process and writes the day queue, the panel page, the decision views and, when asked, the sprint turn's measure | `<data-dir>`, `--out`, `--today`, `--notes`, `--usage`, `--sessions`, `--sprint`, `--sprint-start`, `--write-sprint-start`, `--capacity`, `--owner-hours`, `--minutes-per-decision`, `--owner` | see [The panel](#the-panel) | T122, T123 |
 | [`decision_view.py`](decision_view.py) | The decision view per project and its index (imported by `panel.py`; no CLI) | the checker's measure | - | T123 |
+| [`board.py`](board.py) | The project board: product -> project -> subject -> open step, three bars per level, the prompt to answer the decisions | `<data-dir>`, `--out`, and the [shared options](#the-shared-options) | see [The board](#the-board) | T133 |
+| [`exec_queue.py`](exec_queue.py) | The execution queue: the ready steps in one order, one free per project; `--start`, `--check`, `--release` | the same, plus the three actions | see [The execution queue](#the-execution-queue) | T134 |
+| [`decision_queue.py`](decision_queue.py) | The decision queue: the free decisions per project, aligned; `--start`, `--check`, `--release` | the same | see [The decision queue](#the-decision-queue) | T135 |
+| [`dependency_queue.py`](dependency_queue.py) | The dependency queue: the open impediments as a chain, one type each, in tabs; `--start`, `--check`, `--release` | the same | see [The dependency queue](#the-dependency-queue) | T136 |
+| [`queue_common.py`](queue_common.py) | What the four share: the portfolio loaded once, the one order, the stamp, the locks, the page (no CLI) | - | - | T133-T136 |
+| [`example/data/_dependency-tabs.md`](example/data/_dependency-tabs.md) | The tabs rule of the fictional portfolio's dependency queue | - | - | T136 |
 | [`example/notes.md`](example/notes.md) | The fronts' notes of the same portfolio, for the silent-project alert | - | - | - |
 | [`example/usage.json`](example/usage.json), [`sessions.json`](example/sessions.json), [`sprint.md`](example/sprint.md), [`sprint-start.json`](example/sprint-start.json) | The panel's other inputs for the same portfolio: the plan's usage, the open sessions, the current sprint file and the turn's measure | - | - | - |
-| [`tests/`](tests/test_check_tree.py) | 79 unittest tests of the checker ([`test_check_tree.py`](tests/test_check_tree.py)): every ladder rule, decision propagation, dependencies, impeded and stopped, velocity, critical path, stock and light, silent project, every format error, the example; 26 of the panel ([`test_panel.py`](tests/test_panel.py)): the day-queue order and contents, the decision view, the sprint turn's measure, the HTML, the example | - | `python -m unittest discover -s runtime/portfolio/tests -p "test_*.py"` | - |
+| [`tests/`](tests/test_check_tree.py) | 79 unittest tests of the checker ([`test_check_tree.py`](tests/test_check_tree.py)): every ladder rule, decision propagation, dependencies, impeded and stopped, velocity, critical path, stock and light, silent project, every format error, the example; 26 of the panel ([`test_panel.py`](tests/test_panel.py)): the day-queue order and contents, the decision view, the sprint turn's measure, the HTML, the example; 35 of the board and the queues ([`test_queues.py`](tests/test_queues.py)): the order, one free step per project, the stamp, the locks with start, check and release, the three groups of the decision queue, the chain, the types and the tabs of the dependency queue, the impediment without an address, the panel's doors, the example | - | `python -m unittest discover -s runtime/portfolio/tests -p "test_*.py"` | - |
 
 ## What it reads
 
@@ -45,6 +56,7 @@ the panel page and the decision view per project - see [The panel](#the-panel) b
 
 ```text
 python runtime/portfolio/check_tree.py <data-dir> [--json] [--today YYYY-MM-DD] [--capacity N] [--notes FILE]
+       [--session-words WORDS]
 ```
 
 | Option | Default | Meaning |
@@ -54,6 +66,7 @@ python runtime/portfolio/check_tree.py <data-dir> [--json] [--today YYYY-MM-DD] 
 | `--today` | the system date | the date every count uses; tests and replays pin it |
 | `--capacity` | `15` | estimated days of steps the whole portfolio finishes per sprint; pass the case's own measure |
 | `--notes` | none | the fronts' notes file |
+| `--session-words` | `session,sessions` | comma-separated words that say "another session resolves it" in an impediment's "Resolves" (a case writing in another language passes its own); such an impediment must cite the item that resolves it (T137) |
 
 Exit codes: `0` no format error (alerts and warnings do not change it); `1` at least one
 format error in a project file, the milestones file, or a circular dependency; `2` usage (a
@@ -114,7 +127,10 @@ section 6, as the code implements them:
   dates, estimates, task ids, milestone headings and fields, slices, "after" windows).
 - **Alert**: a late step; code before the process (counted from the earliest `photo` line
   of the portfolio; always, when there is none); a milestone that may not or does not fit;
-  a red light; a silent project (7 days on an active milestone, 30 off it).
+  a red light; a silent project (7 days on an active milestone, 30 off it); an **impediment
+  without an address** - its "Resolves" carries a session word and cites no item
+  (`<project>:<ITEM>`) that exists in a tree; `--json` marks it `no_address` in `impeded_by`
+  (T137). An alert, not an error, so that trees written before the rule still count.
 - **Warning**: a photo rung that disagrees or cannot be read; code without a clock; a done
   step without `done` though it had a clock; `done` on a step the count sees open; a
   `commit` task at `-` in a step with a test proof; a question holding a done step; a
@@ -144,7 +160,13 @@ python runtime/portfolio/panel.py <data-dir> --out <governance-dir> [--today YYY
 ```
 
 It runs the checker in-process (imported from this folder, so it works under `python -I`)
-and generates, from the trees and the inputs below, without anybody typing a number:
+and generates, from the trees and the inputs below, without anybody typing a number. The page
+has **three levels**: at the door, what waits for the owner (each number opens its section),
+one line per milestone and one card per project; to go deeper, each milestone line opens its
+whole card, and each section of the day queue, the projects table, the sprint and the measure
+opens in place; a project opens on the board. With `--pages` the same run also writes the board
+and the three queues and puts their four doors at the top; `--back-link` adds a link back to
+the entry page of the base (its map), so the base has one entrance. The outputs:
 
 | Output (under `--out`) | What it is |
 |---|---|
@@ -173,6 +195,9 @@ the tests generate into temporary folders.
 | `--owner-hours` | `21` | the owner's decision hours per sprint (the first case: three hours a day, every day) |
 | `--minutes-per-decision` | `15` | the owner's minutes per question or blocker, for "days unlocked per minute" and the hours a milestone needs |
 | `--owner` | `owner,release word` | comma-separated words that make an impediment's "Resolves" the owner's |
+| `--pages` | off | also write `panel/board.html` and the three queue pages, and put their doors on the panel; takes `--order`, `--rules` and `--tabs` ([shared options](#the-shared-options)) |
+| `--back-link`, `--back-label` | none, `Map` | a link above the title, back to the entry page of the base |
+| `--session-words` | `session,sessions` | as in the checker |
 
 Exit codes: `0` generated; `1` generated, but the checker found format errors (they are on
 the panel, and the decision views still come out); `2` usage (a bad date or number, a missing
@@ -281,3 +306,196 @@ and the slices from the milestones file. The case's session conventions (fixed f
 project name for sessions outside the portfolio) became the folder rule above, configurable
 in the sessions file; the plan's usage lost its plan and model names (`by_model` is free).
 The owner was recognised by name in "Resolves"; the `--owner` words replace it.
+
+## The board and the three queues
+
+Four pages under `<out>/panel/`, each one self-contained (no external font, script or link),
+light and dark, generated from the checker's measure in-process. They answer four questions:
+**where is each project** (the board), **what to code, in which order** (the execution queue),
+**what to decide, in which order** (the decision queue) and **what to resolve first** (the
+dependency queue). Every row that asks for a session has a button that **copies the prompt**
+that opens it; the prompt's first act is a command that takes a **lock**, so the owner cannot
+open the same work twice.
+
+### The shared options
+
+```text
+python runtime/portfolio/<tool>.py <data-dir> --out <governance-dir> [--today YYYY-MM-DD] [--capacity N]
+       [--notes FILE] [--order FILE] [--rules FILE] [--session-words WORDS] [--owner WORDS] [--tabs FILE]
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--order` | none | the owner's confirmed order of the projects: a text file, one project per line (list marks, backticks and `#` comments ignored); it orders the projects on the board and breaks ties in the queues |
+| `--rules` | none | a text file with the case's own lines - the language to answer in, the skills to use, the commit rule - appended to every copied prompt |
+| `--owner` | `owner,release word` | who "the owner" is in an impediment's "Resolves" (the dependency queue's "Your decision" and "Your action") |
+| `--tabs` | `<data-dir>/_dependency-tabs.md` | the dependency queue's tabs rule; without the file, one tab |
+| `--today`, `--capacity`, `--notes`, `--session-words` | as in the checker | |
+
+Every tool accepts every option, so a copied command line - and a page one tool regenerates
+for another - carries the same options everywhere. Exit codes of a generation: `0`; `1` when
+the checker found format errors (the page is still written); `2` usage.
+
+### The one order
+
+The queues share one precedence order across projects (`queue_common.Portfolio.ordered`). It
+invents nothing; it reuses what the checker measures:
+
+1. the milestone that pays for the step - the earliest deadline first, a step outside every
+   milestone last;
+2. inside the milestone, the steps on its critical path;
+3. the step that unlocks most steps, directly and then in cascade;
+4. the smaller estimate, the owner's order of the projects, the order of the tree.
+
+**One code session per project**: only the first ready step of each project is *free*; the
+others of the same project wait their turn.
+
+### The stamp and the locks
+
+A **stamp** is ten characters of a hash of a step's structure: its rung, its tasks (text,
+required proof, fulfilled or not) and its dependencies (met or not). The prompt carries it, the
+session passes it back, and the tool answers `CHANGED` when the step in the tree is no longer
+the step the owner copied. A finding recorded on the step is deliberately **not** part of the
+stamp: `--check` lists the new progress lines apart, and the session says what they change.
+
+A **lock** is one small JSON file, created exclusively (the second session that asks is
+refused whatever the timing):
+
+| Queue | Lock | One per | It disappears |
+|---|---|---|---|
+| execution | `panel/in-execution/<project>.json` | project | on `--release`, or at a generation once the step is done or gone |
+| decision | `panel/in-decision/<project>.json` | project | on `--release`, or once the project has no decision left |
+| dependency | `panel/in-resolution/<project>__<item>.json` | item with an impediment | on `--release`, or once the item has no open impediment |
+
+A session releases its lock when it closes **even if its work is not finished**: the lock says
+"a session is open", not "the step is not done". The locks and the pages are generated files of
+the governance session: a front regenerates them and never commits them
+([closing a governed front](../../skills/portfolio-governance/references/front-close.md)).
+
+### The board
+
+```text
+python runtime/portfolio/board.py <data-dir> --out <governance-dir> [shared options]
+```
+
+`panel/board.html`: the projects grouped by the charter's **Product**, each one a tree down to
+its open steps (the finished subjects fold at the end). At every level, three bars:
+**Decisions** (steps already decided / steps), **Code** (steps done / steps, with the steps in
+code and the days left) and **Dependencies** (items of *other* projects already met / items the
+open steps wait on). A project or a subject with a step to decide has the button "Copy the
+prompt to answer the decisions": the steps, their `decision recorded` tasks and open questions,
+and the rule that the session asks one question per message and, when an item needs a
+responsibility or a skill it does not have, asks the owner for the definition instead of
+improvising. `board.html#<project>` opens the page on that project.
+
+### The execution queue
+
+```text
+python runtime/portfolio/exec_queue.py <data-dir> --out <governance-dir> [shared options]
+python runtime/portfolio/exec_queue.py <data-dir> --out <dir> --start <project>:<step> <stamp> <queue date>
+python runtime/portfolio/exec_queue.py <data-dir> --out <dir> --check <project>:<step> <stamp> <queue date>
+python runtime/portfolio/exec_queue.py <data-dir> --out <dir> --release <project>:<step>
+```
+
+`panel/exec-queue.html`: the free steps (one per project) with their prompt, the steps in
+execution, and the ones waiting their turn with the reason. The page reloads itself every 20
+seconds while visible, and marks (in that browser) the row whose prompt was copied until a
+session takes the lock.
+
+| Action | Answer | Exit |
+|---|---|---|
+| `--start` | `IN EXECUTION` (the lock is written, the page regenerated) | 0 |
+| | `ALREADY IN EXECUTION` (the project has a session) | 3 |
+| | `CHANGED` (the stamp differs), `OVERTAKEN` (another step of the project is first now), `NOT READY` | 1 |
+| | `NOT FOUND` (not a step of any tree) | 2 |
+| `--check` | the progress lines recorded since the queue's date on the step and on its dependencies, then `STABLE` or the refusals above | 0 / 1 / 2 |
+| `--release` | `RELEASED`; `NOT RELEASED` when the lock belongs to another step of the project | 0 / 1 |
+
+The session runs `--check` before coding and **after every finding it records**: a finding may
+change the step's structure or its turn, and the session stops and tells the owner before
+going on.
+
+### The decision queue
+
+```text
+python runtime/portfolio/decision_queue.py <data-dir> --out <governance-dir> [shared options]
+python runtime/portfolio/decision_queue.py <data-dir> --out <dir> --start <project> <stamp> <queue date>
+python runtime/portfolio/decision_queue.py <data-dir> --out <dir> --check <project>
+python runtime/portfolio/decision_queue.py <data-dir> --out <dir> --release <project>
+```
+
+`panel/decision-queue.html`. A step to decide falls in one of three groups: **free** (a
+decision of its own - a `decision recorded` task at `-` or an open question that holds it -
+and nothing above it still to decide), **waits another** (a decision of its own, but it depends
+on a step still to decide) and **heir** (no decision of its own: it is settled with the one
+above and asks for no session). A row of the queue is a **project** - the answers go to the
+same tree - with its free decisions in the one order inside one prompt; the project enters at
+the position of its most urgent decision. The prompt lists, per decision, what it rests on
+(already decided or done) and which steps wait for it, in other projects too, and tells the
+session not to contradict a recorded decision. `--start` answers `IN DECISION`, `ALREADY IN
+DECISION` (3), `CHANGED` or `NOTHING FREE` (1); `--check`, run after each recorded decision,
+prints what is still free and how the steps of other projects that depend on this one stand.
+
+### The dependency queue
+
+```text
+python runtime/portfolio/dependency_queue.py <data-dir> --out <governance-dir> [shared options]
+python runtime/portfolio/dependency_queue.py <data-dir> --out <dir> --start <project>:<item> <stamp> <queue date>
+python runtime/portfolio/dependency_queue.py <data-dir> --out <dir> --check <project>:<item> <stamp>
+python runtime/portfolio/dependency_queue.py <data-dir> --out <dir> --release <project>:<item>
+```
+
+`panel/dependency-queue.html`: one row per open impediment, as a chain. The chain comes from
+the impediment's own "Resolves": an item it cites that is not delivered yet is where the
+dependency goes through. Each row gets **one type** in the "Next step" column, the first test
+that holds, from the firmest evidence (the tree) to the loosest (the text):
+
+| Type | When | Where to go |
+|---|---|---|
+| Waits another | the cited step is held by another impediment of the queue | that row first |
+| Code another step | the cited step, or one above it, is ready to code | the execution queue's prompt |
+| No address | the checker's `no_address` | a session only to give it the address |
+| Decision first / Waits a step | the cited step is open with nothing ready above it, to decide or not | the decision queue / wait |
+| Check and close | every cited item is already delivered | record the `resolved` line |
+| Your decision / Your action | "Resolves" carries an `--owner` word, with or without "decide" or "decision" | the session asks, or says what to run |
+| Third party / To classify | in a tab apart, or the rest | check at the source / the session reads it |
+
+The order is: whoever waits for nobody first, then the one order above, applied to the step the
+impediment sits on. `--start` answers `IN RESOLUTION`, `ALREADY IN RESOLUTION` (3), `RESOLVED`,
+`CHANGED` or `WAITS ANOTHER` (1); `--check`, run after the `resolved` line, prints `RESOLVED`
+and how every step it held stands now.
+
+**Tabs.** A rule file in the data folder (its name starts with `_`, so the checker skips it)
+says in which tab each row appears; the numbering follows the tabs, so the day-to-day tab comes
+first and what waits for a third party or for a later decision stays apart. Its two tables
+(the example: [`_dependency-tabs.md`](example/data/_dependency-tabs.md)):
+
+```markdown
+## Tabs
+
+| Tab | Name | Words | When to look |
+|---|---|---|---|
+| daily | Day to day | - | What can be resolved and released while the work goes on. |
+| vendor | Vendors | vendor; hosting | Waits for a supplier. Only check whether it has delivered. |
+
+## Pinned items
+
+| Item | Tab | Why |
+|---|---|---|
+| `acme-web:INV.E2.P1` | vendor | the owner's request, with its date |
+```
+
+A row goes to the tab it is pinned to; else to the first tab one of whose words (separated by
+semicolons, whole words, case ignored) is in "What" or "Resolves"; else to the tab of the
+dependency it waits for; else to the tab without words. The rule lives in the data, not in the
+code: to move a row, pin it and generate again.
+
+### Left in the case it came from (board and queues)
+
+The source tools read a measure file written by a separate run of the checker; here every tool
+computes it in-process, so a session runs one command, not two. The source grouped the projects
+by reading a case-specific precedence document; here the charter's Product groups them and
+`--order` carries the owner's order. The prompts named the case's own skills and paths; here
+they name the acts (open the execution card, close the front) and `--rules` adds the case's
+lines. The source recognised the owner by name and the word for "session" in its own language;
+`--owner` and `--session-words` replace both.

@@ -7,5 +7,11 @@ It adapts techniques from harness-kit (https://github.com/romabeckman/harness-ki
 Copyright (c) 2026 Romario Beckman, MIT License. No code or text of harness-kit is
 included; its notice is kept in THIRD-PARTY-NOTICES.md.
 
+It adapts one idea from BMAD-METHOD (https://github.com/bmad-code-org/BMAD-METHOD),
+Copyright (c) 2025 BMad Code, LLC, MIT License: a clean-context reader that validates a
+unit of work before implementation. No code or text of BMAD-METHOD is included; BMad,
+BMad Method and BMad Core are trademarks of BMad Code, LLC, used here only to name the
+source.
+
 The names "Engine Kit" and "engine-kit" are not licensed under the Apache License:
 section 6 of the license grants no permission to use them.

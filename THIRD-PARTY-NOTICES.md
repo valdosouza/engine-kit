@@ -51,6 +51,30 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+### BMAD-METHOD
+
+- **Source**: [github.com/bmad-code-org/BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD),
+  commit `e435a225`, MIT License, Copyright (c) 2025 BMad Code, LLC. Its licence file also
+  carries a trademark notice: BMad, BMad Method and BMad Core are trademarks of BMad Code,
+  LLC; the kit uses the names only to say where the idea came from.
+- **What the kit took**: one idea - before any implementation, a unit of work is validated
+  by a reader with a fresh context, against what it must cover, the decisions it cites and
+  its real prerequisites (the validation checks of that project's product-owner agent). In
+  the kit it is the independent reader of the execution card
+  ([`change-gate`, batch execution](skills/change-gate/references/batch-execution.md),
+  section 1.6, T138).
+- **How it reached the kit**: case zero compared the kit with BMAD-METHOD, adopted this one
+  mechanism in its own words for its own execution card, and tested it on a real card. The
+  kit's text was written from that case's adaptation.
+- **What the kit did not take**: no source code, no document copied whole or in part.
+- **How this was checked** (2026-11-30): the kit's section was written without opening the
+  BMAD-METHOD files; the repository, the commit, the licence and the copyright line were
+  confirmed on the project's public page that day. The ten-word comparison used for
+  harness-kit **was not run** against BMAD-METHOD: it is owed before the release that
+  ships this section (the human hygiene read of [AGENTS.md](AGENTS.md)).
+- **Its licence**: the MIT License, as published in that repository's `LICENSE` file, with
+  the copyright line above.
+
 ## Tools the kit uses but does not ship
 
 The adopter installs these; nothing of them is inside the kit.

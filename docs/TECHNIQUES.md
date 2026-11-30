@@ -13,10 +13,10 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 
 | Tier | Rows | In kit | Partial | Planned | Done | Started |
 |---|---|---|---|---|---|---|
-| All techniques | 132 | 131 | 1 | 0 | 99% | 100% |
+| All techniques | 145 | 144 | 1 | 0 | 99% | 100% |
 | core | 78 | 77 | 1 | 0 | 99% | 100% |
-| candidate | 43 | 43 | 0 | 0 | 100% | 100% |
-| design | 11 | 11 | 0 | 0 | 100% | 100% |
+| candidate | 55 | 55 | 0 | 0 | 100% | 100% |
+| design | 12 | 12 | 0 | 0 | 100% | 100% |
 
 ## By module
 
@@ -27,13 +27,13 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | M1g Greenfield framing | 3 | 3 | 0 | 0 | 100% |
 | M2 Conceptualize | 2 | 2 | 0 | 0 | 100% |
 | M3 Decide | 8 | 8 | 0 | 0 | 100% |
-| M4 Change | 22 | 22 | 0 | 0 | 100% |
-| M5 Verify | 14 | 14 | 0 | 0 | 100% |
+| M4 Change | 23 | 23 | 0 | 0 | 100% |
+| M5 Verify | 15 | 15 | 0 | 0 | 100% |
 | M6 Close and retain | 13 | 13 | 0 | 0 | 100% |
-| M7 Hygiene and guards | 10 | 10 | 0 | 0 | 100% |
+| M7 Hygiene and guards | 12 | 12 | 0 | 0 | 100% |
 | M8 Self-improvement and authoring | 12 | 11 | 1 | 0 | 92% |
-| M9 Knowledge-ecosystem construction | 11 | 11 | 0 | 0 | 100% |
-| M10 Portfolio governance | 14 | 14 | 0 | 0 | 100% |
+| M9 Knowledge-ecosystem construction | 12 | 12 | 0 | 0 | 100% |
+| M10 Portfolio governance | 22 | 22 | 0 | 0 | 100% |
 
 ## What is left, by wave
 
@@ -128,6 +128,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T111 | Execution card | before the first yes: tie the work to its step and milestone, cite rules by id, run the collision pre-flight, refuse a step still waiting for a decision | candidate | candidate | in kit | 2 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md) |
 | T113 | Guided console filling | fill a web console from a versioned sheet: local pre-flight, owner gates, resume when the item exists, look before claiming | design | design | in kit | 3 | [`skills/console-fill`](../skills/console-fill) |
 | T131 | Draft DDL beside the prompt | never applied, parser-checked, reviewed, migration number left to confirm; once superseded its header points to the final migration | candidate | candidate | in kit | 3 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md) |
+| T138 | Independent reader before the yes | a clean-context read-only agent reads the execution card against the tree, the decisions and the code - coverage, decisions, real prerequisites, collisions, a test someone else can run, gaps; every finding is checked at its source | candidate | candidate | in kit | 2 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md) |
 
 ## M5 - Verify
 
@@ -147,6 +148,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T80 | Revision forensics | never judge one revision alone; classify the overlaps; name the culprit revision | operating | core | in kit | 2 | [`skills/result-review/references/revision-forensics.md`](../skills/result-review/references/revision-forensics.md) |
 | T112 | Dev-server orchestration | free the target ports, start each service in the background, watch the logs while booting, fix known failures or ask | candidate | candidate | in kit | 3 | [`skills/dev-servers`](../skills/dev-servers) |
 | T132 | Visual identity as code | design tokens are the single source of colours; a test checks the contrast of every pair | candidate | candidate | in kit | 3 | [`skills/delivery-gates/references/probes-and-walk.md`](../skills/delivery-gates/references/probes-and-walk.md) |
+| T139 | Suite once per step | each change runs its own test and the tests related to its files; what the related mode cannot see asks for the fences; the whole suite runs once at the end of the step and only that run is the suite proof | candidate | candidate | in kit | 2 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md); [`skills/test-gate`](../skills/test-gate) |
 
 ## M6 - Close and retain
 
@@ -180,6 +182,8 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T86 | Tenant-isolation guard | closing fails when the change set touches another tenant's project | operating | core | in kit | 1 | [`runtime/registry/projects_check.py`](../runtime/registry/projects_check.py) |
 | T88 | Retired-location guard | normative files must not point at retired locations, in any spelling | operating | core | in kit | 3 | [`runtime/close/retired.py`](../runtime/close/retired.py) |
 | T90 | Toolchain pinning | exact pins or vendored source; a version bump is a decision; never latest; never run a tool's init at the base root | operating | core | in kit | 1 | [`runtime/graph/install-graph-tool.ps1`](../runtime/graph/install-graph-tool.ps1); [`runtime/graph/requirements.txt`](../runtime/graph/requirements.txt) |
+| T142 | Workspace cleaner | one folder per project, in step with its server; a duplicate leaves only after the proof - nothing only here, its head on the remote, no real change, its ignored configuration equal, no sign of use; check mode by default | candidate | candidate | in kit | 3 | [`agents/workspace-cleaner.md`](../agents/workspace-cleaner.md) |
+| T144 | Encoding-safe edit | detect a file's encoding from its bytes before the edit, edit at the byte level in that encoding, scan for the replacement character after, repair from an intact copy by the lines' skeleton | candidate | candidate | in kit | 2 | [`skills/encoding-safe-edit`](../skills/encoding-safe-edit); [`runtime/guards/codepage.py`](../runtime/guards/codepage.py) |
 
 ## M8 - Self-improvement and authoring
 
@@ -213,6 +217,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T72 | Standard governance block | every agent ends with the same mandatory block: scope line, guardian, decision rounds, retention chain and prepare-only | operating | core | in kit | 1 | [`templates/AGENT.template.md`](../templates/AGENT.template.md); [`agents/legacy-analyst.md`](../agents/legacy-analyst.md); [`agents/feedback-analyst.md`](../agents/feedback-analyst.md); [`agents/ecosystem-curator.md`](../agents/ecosystem-curator.md); [`agents/env-setup.md`](../agents/env-setup.md) |
 | T73 | Mold factory | two hand-written pieces become molds; agents generate the rest from the mold, the real schema and non-negotiable rules | operating | core | in kit | 2 | [`skills/mold-factory`](../skills/mold-factory) |
 | T95 | Case-neutral AI layer | no client names in agents or skills; client specifics sit behind a pointer to a per-client notes file | operating | core | in kit | 1 | [`skills/kb-setup`](../skills/kb-setup); [`templates/AGENTS.template.md`](../templates/AGENTS.template.md); [`runtime/kit_lint.py`](../runtime/kit_lint.py) |
+| T141 | Build cleaner | the registered build run for any session; the project's own warnings and hints fixed by class under one rule - behaviour untouched, else reported as needing a decision; never a suppression; at most five rounds | candidate | candidate | in kit | 2 | [`agents/build-cleaner.md`](../agents/build-cleaner.md) |
 
 ## M10 - Portfolio governance
 
@@ -232,3 +237,11 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T127 | Versioned baseline scope | the end of a project is relative to a versioned scope; an approved structural change makes a new tree version with before and after; monthly scope review | candidate | candidate | in kit | 3 | [`skills/portfolio-governance`](../skills/portfolio-governance) |
 | T128 | Trust earned per front | a batch starts with the lowest risk; a run without structural correction unlocks higher risk; a front that improvised loses the batch | candidate | candidate | in kit | 3 | [`skills/portfolio-governance`](../skills/portfolio-governance) |
 | T129 | One session per subject | two sessions never work the same subject, so their decisions cannot collide | candidate | candidate | in kit | 2 | [`skills/portfolio-governance`](../skills/portfolio-governance) |
+| T133 | Project board | the picture of the moment as a tree - product, project, subject, open step - with three bars per level: decisions, code and dependencies on other projects; a button copies the prompt to answer the pending decisions | candidate | candidate | in kit | 3 | [`skills/portfolio-governance`](../skills/portfolio-governance); [`runtime/portfolio/board.py`](../runtime/portfolio/board.py) |
+| T134 | Execution queue with session locks | the ready steps in one precedence order, one free per project; the copied prompt's first act checks the step's stamp and takes the project's lock, created exclusively; the session rechecks after every finding and releases when it closes | candidate | candidate | in kit | 3 | [`skills/portfolio-governance`](../skills/portfolio-governance); [`runtime/portfolio/exec_queue.py`](../runtime/portfolio/exec_queue.py); [`runtime/portfolio/queue_common.py`](../runtime/portfolio/queue_common.py) |
+| T135 | Decision queue | the free decisions of a project in one prompt, aligned with what they rest on and with what waits for them; a decision that depends on another waits; an heir asks for no session | candidate | candidate | in kit | 3 | [`skills/portfolio-governance`](../skills/portfolio-governance); [`runtime/portfolio/decision_queue.py`](../runtime/portfolio/decision_queue.py) |
+| T136 | Dependency queue | the open impediments as a chain built from the item each Resolves cites; one next-step type per row, tested from the tree to the text; tabs from a rule file kept with the data | candidate | candidate | in kit | 3 | [`skills/portfolio-governance`](../skills/portfolio-governance); [`runtime/portfolio/dependency_queue.py`](../runtime/portfolio/dependency_queue.py) |
+| T137 | Impediment with an address | an impediment another session resolves cites the tree item that resolves it; when the item does not exist a change request creates it; the checker alerts the one without | candidate | candidate | in kit | 2 | [`skills/portfolio-governance/references/work-tree.md`](../skills/portfolio-governance/references/work-tree.md); [`runtime/portfolio/check_tree.py`](../runtime/portfolio/check_tree.py) |
+| T140 | One owner session per file | each file has one owner session and only it commits the file, with the release word given in it; generated files belong to the governance session; a commit request from another session never counts | candidate | candidate | in kit | 2 | [`skills/portfolio-governance/references/front-close.md`](../skills/portfolio-governance/references/front-close.md); [`templates/AGENTS.template.md`](../templates/AGENTS.template.md) |
+| T143 | Three-level panel, one entrance | the panel shows what waits for the owner and one line per milestone and project, with the detail folded; doors open the board and the queues; the base's map opens the panel from a box of its own and the panel links back | candidate | candidate | in kit | 3 | [`runtime/portfolio/panel.py`](../runtime/portfolio/panel.py); [`skills/abstraction-ladder`](../skills/abstraction-ladder); [`skills/portfolio-governance/references/rhythm.md`](../skills/portfolio-governance/references/rhythm.md) |
+| T145 | Subject tracker from a phone | three read-only sessions per subject - execution, decision, pending - whose answers fit a phone screen and end with one question; the measured tree is the truth | design | design | in kit | 4 | [`skills/portfolio-governance/references/rhythm.md`](../skills/portfolio-governance/references/rhythm.md) |

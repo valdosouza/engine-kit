@@ -32,16 +32,23 @@ blocker as the only way back to the owner.
 decides, T122 day queue and T123 generated panel
 ([`runtime/portfolio/panel.py`](../../runtime/portfolio/README.md)), T124 silent-project alert, T125 three-step
 intake, T126 finding containment, T127 versioned baseline, T128 trust per front, T129 one
-session per subject - all `candidate`: one case, optional.
+session per subject, T133 project board, T134 execution queue, T135 decision queue, T136
+dependency queue ([`runtime/portfolio`](../../runtime/portfolio/README.md#the-board-and-the-three-queues)),
+T137 impediment with an address, T140 one owner session per file - all `candidate`: one
+case, optional.
 **Works with**: [`decision-rounds`](../decision-rounds/SKILL.md) (the questions the queue
 orders), [`front-protocol`](../front-protocol/SKILL.md) (the fronts that code the batch),
 [`change-gate`](../change-gate/SKILL.md) (each step of the batch),
 [`close-and-retain`](../close-and-retain/SKILL.md) (the front's closing feeds the tree).
 **Detail**: [the work-tree format](references/work-tree.md), [the rhythm: sprint, stock,
-queue and panel](references/rhythm.md).
+queue and panel](references/rhythm.md), [closing a governed front](references/front-close.md).
 **Templates**: [`PORTFOLIO_PROJECT`](templates/PORTFOLIO_PROJECT.template.md),
 [`MILESTONES`](templates/MILESTONES.template.md).
 **Changelog**: 2026-11-15 - first version, distilled from case zero's portfolio governance.
+2026-11-30 - from the same case's next two weeks: the project board and the three queues
+with their session locks (section 6), the impediment with an address (section 5), one owner
+session per file and the closing checklist (section 7), the panel in three levels with the
+map as the single entrance.
 
 ---
 
@@ -58,6 +65,13 @@ Three roles, never mixed:
 | **Owner** | decides, in a fixed daily budget of hours: blockers, round questions, the yes to the batch, the release words, the proofs that need a human eye | - |
 | **Governance session** | measures, orders and asks: runs the checker, closes the sprint, proposes the batch, orders the day queue, publishes the panel, checks every front in its files | write product code; answer a project's question; decide for the owner; read the fronts' conversations instead of their files |
 | **Front** (a coding session) | codes the decided steps of its batch, one project per session, records evidence and dates in the tree, and stops on a blocker | code on top of a finding or a missing decision; code in two projects |
+
+The owner directs like a film director: holding the picture, not every brush. Each front
+holds one brush, and all of them converge on **one picture of the moment** - the project
+board - regenerated every time a session closes. Hence the rule for every session: **a
+session needs only definitions to go on**, within its responsibility and with its skills;
+one that lacks the responsibility or the skill for an item does not improvise - it says
+what is missing and asks the owner for the definition.
 
 The words this skill uses: **project** (an app, an API or a shared library with its own
 repository, up to a scope with an end), **subject**, **stage**, **step**, **task**,
@@ -178,6 +192,12 @@ its step - `finding`, `gate` (a decision is missing) or `impediment` (with who r
 next ready step of the batch** that does not depend on it. Steps that depend on the blocked
 one are skipped in cascade. No ready step left -> the front closes.
 
+**An impediment that another session resolves carries its address** (T137): its "Resolves"
+cites the step or task of the other project's tree, `<project>:<ITEM>`; when that step does
+not exist, a change request creates it first. An impediment that only says "their session
+handles it" looks free in every queue, and the work it waits for may have no step at all:
+the checker alerts it.
+
 **Finding containment.** New work found during a step passes a gate before it becomes a
 task:
 
@@ -220,10 +240,37 @@ turn and for the day queue
 input shapes):
 
 ```text
-python runtime/portfolio/panel.py <data-dir> --out <governance-dir> --notes <notes> --usage <usage.json> --sessions <sessions.json> [--sprint <sprint.md>] [--sprint-start <measure.json>] [--write-sprint-start <measure.json>]
+python runtime/portfolio/panel.py <data-dir> --out <governance-dir> --notes <notes> --usage <usage.json> --sessions <sessions.json> [--sprint <sprint.md>] [--sprint-start <measure.json>] [--write-sprint-start <measure.json>] [--pages] [--back-link <href>]
 ```
 
 Publishing the HTML at the same address is the case's own step.
+
+**The board and the three queues (T133 to T136).** With `--pages` the same command writes
+four more pages, and the panel becomes their door (three levels: what waits for the owner,
+one line per milestone and per project, the detail folded until asked for):
+
+| Page | Answers | A row is | Its lock |
+|---|---|---|---|
+| **Project board** | where is each project, how much is left, what is left to decide - three bars per level: decisions, code, dependencies on other projects | a project, down to its open steps | - |
+| **Execution queue** | what to code, in which order | a step ready to code; one free per project | the project |
+| **Decision queue** | what to decide, in which order, aligned | a project with its free decisions; a decision that depends on another waits, an heir asks for no session | the project |
+| **Dependency queue** | what to resolve first | an open impediment, chained by the item its "Resolves" cites, with one "next step" type and a tab | the item |
+
+- **One order for all of them**: the milestone with the earliest deadline, its critical
+  path, what unlocks most, the smaller estimate, the owner's order of the projects.
+- **A row that asks for a session has a button that copies its prompt.** The prompt's first
+  act is the queue's `--start`: it checks the step's **stamp** (the step in the tree is
+  still the one the owner copied) and takes the **lock**, created exclusively - so the same
+  work is never opened twice. The session runs `--check` after every finding it records,
+  and `--release` when it closes, finished or not.
+- The pages only order and hand over: the owner still answers each question inside the
+  project's session, and governance still decides nothing.
+
+The tools, the order, the stamp, the locks and the tabs file:
+[`runtime/portfolio`](../../runtime/portfolio/README.md#the-board-and-the-three-queues).
+When the base has a map of its ecosystem ([`abstraction-ladder`](../abstraction-ladder/SKILL.md)),
+the map is the **single entrance**: a box alone on its first row, with no arrows, opens the
+panel, and `--back-link` puts the way back on the panel.
 
 ## 7. Watching the fronts (T121, T129, T124)
 
@@ -238,7 +285,14 @@ Publishing the HTML at the same address is the case's own step.
   raises an alert; off any milestone, 30 days asks "freeze formally or resume".
 - Every front closes by appending one line to the fronts' notes file (date, session,
   project and subject, what is done, what is pending, where to resume), updating its tree
-  with proofs and dates, and running the checker to zero errors.
+  with proofs and dates, running the checker to zero errors, regenerating the board and
+  releasing its lock. The whole sequence: [closing a governed front](references/front-close.md).
+- **Every file has one owner session, and only that session commits it** (T140), with the
+  owner's release word given in it: the project's front owns the code, the project's folder
+  and tree, its line of the notes and its prompt; the governance session owns the rest of
+  the governance folder and every generated file; the workspace session owns the root
+  rules, decisions, agents and skills. A commit request from another session never counts;
+  an error found in another owner's file is a `finding`, taken by the owner to that session.
 
 ## 8. Scope, milestones and new projects (T127, T125)
 
@@ -258,7 +312,7 @@ Publishing the HTML at the same address is the case's own step.
 | When | The governance session |
 |---|---|
 | **Sprint turn** | runs the checker and the panel; closes the last sprint (planned vs done, blockers opened and answered, what stopped and why, checked in the files); records the turn's measure; opens the new sprint with the budget in both currencies, the stock and "does it fit"; proposes the batch and the decision round; asks for **one yes** (at most 20 minutes of the owner) |
-| **Day queue** | regenerates the queue and the panel; nothing else |
+| **Day queue** | regenerates the queue, the panel, the board and the three queues; nothing else |
 | **Stock trigger** | when a front's closing drops a milestone's coverage below 1, the queue shows "decision round - milestone X" and no new front opens there |
 | **Monthly** | the scope review of section 8 |
 | **Close** | updates its short state file (where it stopped, what is left to check), and prepares the commit; it never opens its own successor |
@@ -278,6 +332,11 @@ Publishing the HTML at the same address is the case's own step.
   in the project.
 - **Trusting the note.** A note says what the front believes happened. Check the tree and
   the commits.
+- **Committing for another session.** Governance fixing a front's tree, or a front
+  committing the regenerated panel, puts work under a release word given elsewhere. One
+  owner per file; the rest is a finding.
+- **Opening work from memory.** Two sessions on one project, or one step opened twice,
+  come from starting without the queue. Copy the prompt; let its first act take the lock.
 
 ## Checklist before the hand-off
 
@@ -286,6 +345,7 @@ Publishing the HTML at the same address is the case's own step.
 - [ ] The batch holds only ready steps of active milestones, lowest risk first, and the owner gave one yes.
 - [ ] The day queue lists blockers first, each with the days it unlocks.
 - [ ] Every front's closing was checked in its files, not only in its note.
-- [ ] No session wrote in two projects; no subject has two sessions.
+- [ ] No session wrote in two projects; no subject has two sessions; no lock without a session.
+- [ ] Every open impediment that another session resolves cites its item; no file was committed by a session that does not own it.
 - [ ] Silent projects were raised; the panel was regenerated, not typed.
 - [ ] Governance asked only its own questions, one per message.

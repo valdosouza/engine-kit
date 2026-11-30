@@ -24,6 +24,7 @@ The same hook, from the same file, also runs the **commit door** of the testing 
 | [`hooks/hooks.json`](../../hooks/hooks.json) | Plugin wiring: PostToolUse `Edit\|Write\|MultiEdit`; PreToolUse `Bash` and `PowerShell` with `if` filters `* commit*` / `* ci*`, so the harness itself skips every other command |
 | [`templates/guards.example.json`](../../templates/guards.example.json) | Documented example of `.engine-kit/guards.json` |
 | [`HARNESS-PERMISSIONS.md`](HARNESS-PERMISSIONS.md) | The "ask list": irreversible or outward operations set to `ask` in the harness permissions |
+| [`codepage.py`](codepage.py) | Not a hook: the tool of the [`encoding-safe-edit`](../../skills/encoding-safe-edit/SKILL.md) skill (T144) for sources kept in a legacy code page. `detect` (ascii, utf-8, utf-8-bom, utf-16, binary, legacy, with the line endings), `scan` (files that hold U+FFFD), `replace` (a byte-level edit in the file's own encoding; refuses a text the encoding cannot write) and `repair` (rebuilds a damaged file from an intact copy, line by line, by the lines' ASCII skeleton; never in place). Python 3.8+, standard library, runs under `python -I`; 11 tests in [`tests/test_codepage.py`](tests/test_codepage.py) |
 | [`tests/`](tests/) | `python -m unittest discover -s tests` from this folder: `launch.sh` fed the hook JSON of commits and edits in throwaway git and svn working copies (section [Tests](#tests)) |
 
 All scripts are ASCII-only, LF, Windows PowerShell 5.1 compatible (and PowerShell 7).
@@ -189,12 +190,13 @@ installs them everywhere, but they act only where `.engine-kit/guards.json` turn
   folder, not only the named paths (over-inclusive, warn-only).
 - **Sources kept in a legacy code page** (not UTF-8): detection 1 would report every such
   file as not valid UTF-8, so their extensions stay out of `encoding.extensions`, and the
-  hook is then no protection for them. Editing them is a protocol the case writes as a
-  skill, not a hook: detect the file's encoding before the edit; never edit through a tool
-  or editor that saves in its default encoding; check the bytes after the edit (no new
-  replacement character U+FFFD, the accented lines unchanged against the base); repair a
-  replacement character from a dictionary of the words the file uses, never by guessing;
-  and warn when the IDE has the file open, since its next save overwrites the edit.
+  hook is then no protection for them. Editing them is a protocol, not a hook - the
+  [`encoding-safe-edit`](../../skills/encoding-safe-edit/SKILL.md) skill, with
+  [`codepage.py`](codepage.py): detect the file's encoding before the edit; never edit
+  through a tool or editor that saves in its default encoding; check the bytes after the
+  edit (no new replacement character U+FFFD, the accented lines unchanged against the
+  base); repair a damaged file from an intact copy, never by guessing; and warn when the
+  IDE has the file open, since its next save overwrites the edit.
 
 ## Lineage and what stayed in the case
 

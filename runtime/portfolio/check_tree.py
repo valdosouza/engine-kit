@@ -11,6 +11,7 @@ the traffic light; per project, the days since its last note (the silent-project
 
 Usage:
   python check_tree.py <data-dir> [--json] [--today YYYY-MM-DD] [--capacity N] [--notes FILE]
+                       [--session-words WORDS]
 
   <data-dir>   folder with <project>.md files and milestones.md; files starting with "_"
                (registered-only projects) are skipped
@@ -20,6 +21,9 @@ Usage:
   --capacity   estimated days of steps the whole portfolio finishes per sprint (default 15)
   --notes      the fronts' notes file, for the silent-project alert (without it, each
                project's tree "Updated" date is used, and a warning says so)
+  --session-words  comma-separated words that say "another session resolves it" in an
+               impediment's "Resolves" (default "session,sessions"): such an impediment must
+               cite the tree item that resolves it, or it is alerted as one without an address
 
 Exit codes: 0 no format error; 1 at least one format error (a project file, the milestones
 file, or a circular dependency); 2 usage (bad date, missing folder).
@@ -38,6 +42,7 @@ CAPACITY = 15.0
 LIGHT = ((1.0, 'red'), (2.0, 'amber'))          # coverage < 1 red; < 2 amber; else green
 SILENT_DAYS = {'active': 7, 'off': 30}
 MILESTONES_FILE = 'milestones.md'
+SESSION_WORDS = 'session,sessions'      # in a "Resolves": another session of ours resolves the impediment
 
 # Proof types (work-tree.md section 3) and the rung each one reaches (section 4)
 PROOF_KNOWLEDGE = {'decision recorded', 'document'}                                       # 2
@@ -77,6 +82,8 @@ RE_REF = re.compile(r'^(?:([a-z][a-z0-9-]+):)?([A-Z][A-Z0-9]{0,7}(?:\.E\d+(?:\.P
 RE_MILESTONE = re.compile(r'^## ((?:M|D)\d+) / (.+)$')
 RE_SLICE = re.compile(r'^(\d+)\s*%(?:\s+until\s+(\d{4}-\d{2}-\d{2}))?$')
 RE_NOTE = re.compile(r'^(\d{4}-\d{2}-\d{2}) / (.+?) / (.+?)(?: / |$)')
+# a tree item cited inside free text (an impediment's "Resolves"): a stage, a step or a task, with or without its project
+RE_REF_IN_TEXT = re.compile(r'(?:\b([a-z][a-z0-9-]+):)?\b([A-Z][A-Z0-9]{0,7}\.E\d+(?:\.P\d+(?:\.T\d+)?)?)\b')
 
 
 # ---------------------------------------------------------------- helpers
@@ -347,6 +354,25 @@ def resolve(ref, origin, projects):
     return (proj, iid), None
 
 
+def split_words(text):
+    return [w.strip().lower() for w in (text or '').split(',') if w.strip()]
+
+
+def no_address(text, origin, projects, session_words):
+    """An impediment's "Resolves" says another session resolves it and cites no item that exists in a tree.
+
+    Without the item (`<project>:<ITEM>`) nothing can chain the impediment to the work that resolves it: a
+    queue shows it as free, and that work may not even have a step (work-tree.md section 3)."""
+    low = (text or '').lower()
+    if not any(re.search(r'\b%s\b' % re.escape(w), low) for w in session_words):
+        return False
+    for m in RE_REF_IN_TEXT.finditer(text):
+        proj = m.group(1) or origin
+        if proj in projects and m.group(2) in projects[proj].items:
+            return False
+    return True
+
+
 def build_graph(projects):
     """For each step: its resolved dependencies (at the written granularity) and the graph step -> steps."""
     graph = {}
@@ -535,8 +561,10 @@ def slice_today(segs, today):
 # ---------------------------------------------------------------- the counts
 
 class Count:
-    def __init__(self, projects, graph, milestones, today, capacity=CAPACITY, notes=None, rule_from=None):
+    def __init__(self, projects, graph, milestones, today, capacity=CAPACITY, notes=None, rule_from=None,
+                 session_words=None):
         self.projects = projects
+        self.session_words = split_words(SESSION_WORDS) if session_words is None else session_words
         self.graph = graph
         self.milestones = milestones
         self.today = today
@@ -613,6 +641,8 @@ class Count:
                 if not resolved:
                     open_.append(pr)
         it['impediments'] = open_ if not it['done'] else []
+        for pr in it['impediments']:
+            pr['no_address'] = no_address(pr['resolves'], name, self.projects, self.session_words)
 
     # --- 2. dependency met
     def met(self, dep):
@@ -871,9 +901,17 @@ class Count:
     # --- alerts and warnings (format errors came out while reading)
     def report(self):
         for name, P in self.projects.items():
+            seen = set()                    # an impediment on a stage goes down to several steps: alerted once
             for sid in P.steps():
                 it = P.items[sid]
                 where = '%s: %s' % (name, sid)
+                for pr in it['impediments']:
+                    if pr.get('no_address') and pr['line'] not in seen:
+                        seen.add(pr['line'])
+                        P.alerts.append('%s: %s impediment without an address: its "Resolves" says another session '
+                                        'resolves it ("%s") and cites no item of a tree; write the `<project>:<ITEM>` '
+                                        'of the step or task that resolves it, or ask for the missing step by a change '
+                                        'request' % (name, pr['item'], pr['resolves'][:60]))
                 if not it['done'] and it['est'] is None:
                     P.errors.append('%s.md:%d: step %s open (%s) without Estimate' % (name, it['line'], sid, RUNGS[it['rung']]))
                 if it['late']:
@@ -1207,7 +1245,8 @@ def to_json(projects, milestones, today, errors, alerts, warnings, capacity, vel
                     'impeded': it['impeded'],
                     'impeded_by': [{'where': nd(c['where']), 'item': c['progress']['item'],
                                     'since': c['progress']['date_text'], 'what': c['progress']['what'],
-                                    'resolves': c['progress']['resolves']} for c in it['impeded_by']],
+                                    'resolves': c['progress']['resolves'],
+                                    'no_address': bool(c['progress'].get('no_address'))} for c in it['impeded_by']],
                     'stopped': it['stopped'], 'ready': it['ready'], 'waiting': bool(it['waiting']),
                     'dependencies': [{'ref': x['ref'], 'project': x['proj'], 'id': x['id'], 'kind': x['kind'],
                                       'inherited_from': x['owner'], 'met': x not in it['waiting']}
@@ -1259,7 +1298,7 @@ def to_json(projects, milestones, today, errors, alerts, warnings, capacity, vel
 
 # ---------------------------------------------------------------- main
 
-def run_check(folder, today, capacity=CAPACITY, notes_path=None):
+def run_check(folder, today, capacity=CAPACITY, notes_path=None, session_words=None):
     """Read and count everything; returns (projects, milestones, count, errors, alerts, warnings, notes_used)."""
     projects = {}
     for fn in sorted(os.listdir(folder)):
@@ -1296,7 +1335,8 @@ def run_check(folder, today, capacity=CAPACITY, notes_path=None):
     photos = [pr['date'] for P in projects.values() for pr in P.progress if pr['type'] == 'photo' and pr['date']]
     rule_from = min(photos) if photos else None
 
-    count = Count(projects, graph, milestones, today, capacity=capacity, notes=notes, rule_from=rule_from)
+    count = Count(projects, graph, milestones, today, capacity=capacity, notes=notes, rule_from=rule_from,
+                  session_words=session_words)
     count.derive()
 
     for P in projects.values():
@@ -1326,6 +1366,9 @@ def main(argv=None):
     ap.add_argument('--capacity', type=float, default=CAPACITY,
                     help='estimated days of steps the portfolio finishes per sprint (default %g)' % CAPACITY)
     ap.add_argument('--notes', help="the fronts' notes file, for the silent-project alert")
+    ap.add_argument('--session-words', default=SESSION_WORDS,
+                    help='comma-separated words that say "another session resolves it" in an impediment\'s "Resolves" '
+                         '(default "%s")' % SESSION_WORDS)
     args = ap.parse_args(argv)
     today = read_date(args.today) if args.today else datetime.date.today()
     if today is None:
@@ -1339,7 +1382,7 @@ def main(argv=None):
         return 2
 
     projects, milestones, count, errors, alerts, warnings, notes_used = run_check(
-        args.folder, today, args.capacity, args.notes)
+        args.folder, today, args.capacity, args.notes, split_words(args.session_words))
 
     if args.json:
         data = to_json(projects, milestones, today, errors, alerts, warnings, args.capacity,

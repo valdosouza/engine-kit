@@ -49,8 +49,9 @@ them and never redefines them.
 compliance table); [references/intake-and-pipeline-gate.md](references/intake-and-pipeline-gate.md)
 (T36, T27); [references/debugging-and-contracts.md](references/debugging-and-contracts.md)
 (T81, T82, T34); [references/prepare-only.md](references/prepare-only.md) (T29, tracker writes);
-[references/batch-execution.md](references/batch-execution.md) (T111 execution card, T105
-blocked step, T131 draft DDL - a step governed by [`portfolio-governance`](../portfolio-governance/SKILL.md)).
+[references/batch-execution.md](references/batch-execution.md) (T111 execution card, T138
+independent reader before the yes, T139 related tests per change and the suite once per step,
+T105 blocked step, T131 draft DDL - a step governed by [`portfolio-governance`](../portfolio-governance/SKILL.md)).
 **Templates**: [`PLAN`](../../templates/PLAN.template.md),
 [`SPEC`](../../templates/SPEC.template.md), [`WORKLOG`](../../templates/WORKLOG.template.md).
 

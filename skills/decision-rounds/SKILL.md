@@ -241,6 +241,13 @@ the gates run again on it.
   recommendation** — even when the agent is neutral, say which reading it would take.
   Closed questions with a recommendation are answered in minutes; the question asked
   without one is the one most likely to diverge or stall
+- **A question put to the owner stands alone, one per message.** The question first, in
+  plain words of the owner's own dialect; the why in two or three sentences that restate
+  earlier decisions in words, not by code; plain options with the recommendation marked;
+  the question's id only at the end, for the record. An owner running many subjects at
+  once, often answering from a phone with one word, cannot hold the codes: a code-first
+  question with a short gloss reads as noise. A proposal too long for a message goes to a
+  file beside the prompt, and the message asks only for the choice
 - **Never lose a decision**: once decided, it enters the permanent section with a
   number — and numbers are NEVER reused/renumbered
 - **Record the owner's words, not your summary of them**; a divergence from the

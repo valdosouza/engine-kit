@@ -44,6 +44,7 @@
         "delivery-gates",
         "dev-servers",
         "disposable-proof",
+        "encoding-safe-edit",
         "memory-engineering",
         "migration-direction",
         "mold-factory",
@@ -54,6 +55,7 @@
       ],
       "agents": [
         "build-analyst",
+        "build-cleaner",
         "docs-writer",
         "domain-oracle",
         "pipeline-builder",
@@ -84,7 +86,8 @@
         "env-setup",
         "feedback-analyst",
         "folder-importer",
-        "version-diff"
+        "version-diff",
+        "workspace-cleaner"
       ],
       "tracks": {}
     }

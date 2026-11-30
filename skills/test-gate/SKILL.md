@@ -29,6 +29,7 @@ zero and was never run.
 coverage completion (T77) are `operating` - one case, core by choice
 ([maturity](../../docs/MATURITY.md)). Dependency-levelled incremental tests (T44) are
 `design`: **never run in a real case** ([section 7](#7-dependency-levelled-incremental-tests-t44---design-never-run)).
+The suite once per step (T139) is `candidate`: one case, for steps a portfolio governs.
 Register: [docs/TECHNIQUES.md](../../docs/TECHNIQUES.md).
 **Works with**: [`decision-rounds`](../decision-rounds/SKILL.md) (the owner decides when an
 existing test turns red on purpose; a project decision turns a door blocking; the rule
@@ -212,6 +213,13 @@ ported to gets its own suite gate when the port is made, not before.
 
 - Run the **whole** suite of the line - not only the new test - with the output written to
   a log kept with the evidence.
+- **Once per step, not once per change** (T139, `candidate`): while a step's changes are
+  being made, each one runs its own test and the tests related to the files it touched; a
+  change the related mode cannot see (SQL, a migration, an operations script, a manifest)
+  runs the project's [fences](../fences/SKILL.md). The whole suite runs at the end of the
+  step, on its last commit, and again only if code changes after it; the baseline is not
+  rerun while the last recorded result is of the same starting commit
+  ([batch execution](../change-gate/references/batch-execution.md), section 1.9).
 - **Read the runner's "tests found"**: many runners exit 0 having found zero tests.
   Reconcile **before + added - replaced = found**. Numbers that do not add up fail the
   evidence, whatever the exit code.

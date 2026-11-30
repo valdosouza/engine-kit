@@ -64,6 +64,21 @@ recorded in a change request.
 `resolved` / `done` (the step's end) / `photo` (starting photograph only: the rung read and
 its source).
 
+**An impediment that another session resolves cites the item that resolves it** (T137):
+its "Resolves" names the step or the task of that project's tree, as `<project>:<ITEM>`.
+When the item does not exist there, it is created first, by a change request in the tree of
+the project that will do the work. Without the item nothing can chain the impediment to the
+work that resolves it: the dependency queue shows it as free, and that work may not even
+have a step. The checker raises an **impediment without an address** when a "Resolves"
+carries a session word (`--session-words`) and cites no item that exists in a tree. In the
+source case such a line stood first in the queue while the two decisions it waited on had
+no step in the other project's tree.
+
+**The `suite` proof** is the whole suite passing, run **once per step, at the end, on the
+step's last commit** (T139, [batch execution](../../change-gate/references/batch-execution.md)
+section 1.9); the partial test of each change is not this proof. It is recorded with the
+commit, the count and the time: `acme-api 120/120 at a1b2c3d, 95 s`.
+
 ### Open questions
 
 Id, the question in plain words, where it lives, what it holds (ids, or `-`), external
@@ -134,7 +149,8 @@ The checker is [`runtime/portfolio/check_tree.py`](../../../runtime/portfolio/RE
   milestone fields is an error too.
 - **Alert**: a late step; code before the process (rung 4 or 5 with no Process, started
   after the starting photograph); a milestone that does not fit; a red traffic light; a
-  silent project. Code before the process counts from the earliest `photo` line of the
+  silent project; an impediment without an address (section 3 - an alert and not an error,
+  so that trees written before the rule still count). Code before the process counts from the earliest `photo` line of the
   portfolio (always, when there is none). The 50% ceiling on local findings (skill section 5)
   is not computed by any tool yet - the tree keeps no original estimate - so the front
   that adds a local task states the growth in its progress line, and governance reads it.

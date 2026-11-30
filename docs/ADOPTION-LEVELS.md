@@ -114,9 +114,11 @@ Levels add up: level 2 keeps everything of level 1, level 3 everything of both.
 | [`official-source-archive`](../skills/official-source-archive/SKILL.md) | skill | situational - an official norm governs a rule being assessed or decided | both |
 | [`migration-direction`](../skills/migration-direction/SKILL.md) | skill | situational - a new system replaces a legacy that keeps running for a while | legacy |
 | [`dev-servers`](../skills/dev-servers/SKILL.md) | skill | situational - local services to start and keep up while working | both |
+| [`encoding-safe-edit`](../skills/encoding-safe-edit/SKILL.md) | skill | situational - source files kept in a legacy code page (not UTF-8) to edit or repair | legacy, mostly |
 | [`docs-writer`](../agents/docs-writer.md) | agent | situational - code-derived documents: unit references, data tables, tester handoffs | both |
 | [`domain-oracle`](../agents/domain-oracle.md) | agent | situational - a rule-heavy domain with a rule catalog, an official source or more than one system implementing it | both |
 | [`build-analyst`](../agents/build-analyst.md) | agent | situational - a compiled stack: prove it builds, audit the warnings | both |
+| [`build-cleaner`](../agents/build-cleaner.md) | agent | situational - a compiled stack: run the build for a session, zero the project's own warnings and hints without changing behaviour | both |
 | [`settings-mapper`](../agents/settings-mapper.md) | agent | situational - behaviour steered by configuration; before the first pipeline map | legacy, mostly |
 | [`pipeline-builder`](../agents/pipeline-builder.md) | agent | situational - a fix on a flow nobody mapped (the pipeline gate of `change-gate`) | legacy, mostly |
 | [`PLAN`](../templates/PLAN.template.md), [`SPEC`](../templates/SPEC.template.md), [`WORKLOG`](../templates/WORKLOG.template.md), [`TEST_EVIDENCE`](../templates/TEST_EVIDENCE.template.md), [`CLOSE`](../templates/CLOSE.template.md) | templates | core | both |
@@ -158,6 +160,7 @@ Levels add up: level 2 keeps everything of level 1, level 3 everything of both.
 | [`env-setup`](../agents/env-setup.md) | agent | situational - a person joins the case or changes machine | both (team) |
 | [`version-diff`](../agents/version-diff.md) | agent | situational - several active versions of the same product | legacy, mostly |
 | [`folder-importer`](../agents/folder-importer.md) | agent | situational - scattered local working folders to bring into the base | legacy, mostly |
+| [`workspace-cleaner`](../agents/workspace-cleaner.md) | agent | situational - fronts leave worktrees and copies in the code root: one folder per project, in step with its server | both |
 | [`CARD`](../templates/CARD.template.md), [`guards.example.json`](../templates/guards.example.json) | templates | core | both |
 | [`REGISTRY_GRAPHS`](../templates/REGISTRY_GRAPHS.template.md) | template | situational - with the code graph | both |
 | [`VERSION_DIFF`](../templates/VERSION_DIFF.template.md) | template | situational - with `version-diff` | legacy, mostly |
@@ -177,7 +180,7 @@ Levels add up: level 2 keeps everything of level 1, level 3 everything of both.
 and [`levels.py`](../runtime/levels.py) guard the kit itself; they are run by whoever edits
 the kit ([AGENTS.md](../AGENTS.md)), never adopted by a case. The docs are reading material at every level.
 
-**Count**: 34 skills (12 / 13 / 9), 11 agents (1 / 5 / 5), 28 templates (14 / 9 / 5), 16
+**Count**: 35 skills (12 / 14 / 9), 13 agents (1 / 6 / 6), 28 templates (14 / 9 / 5), 16
 runtime groups (4 / 4 / 8) and 4 top-level case scripts (1 / 0 / 3) plus the hooks - each
 placed once above.
 

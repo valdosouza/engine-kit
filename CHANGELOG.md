@@ -7,6 +7,67 @@ Newest first. Every entry: what changed, why, and where the evidence came from
 
 ## [Unreleased]
 
+- **Parity with case zero's base (2026-11-30)**. The first parity read between the kit and
+  the base it was distilled from, two weeks after the convergence of 2026-11-15. Everything
+  that base had learned since entered the kit as method; an independent audit of the 72
+  items of the earlier inventory found 62 in the kit, 9 partial and 1 absent, and three of
+  the partial ones are closed here. The register goes from 132 to 145 techniques (144 in
+  the kit, T100 still partial); 35 skills, 13 agents.
+  - **New runtime tools** (`runtime/portfolio/`, all `candidate`):
+    - `board.py` (T133), the project board: product, project, subject, open step, three
+      bars per level, a button that copies the prompt to answer the decisions;
+    - `exec_queue.py` (T134), `decision_queue.py` (T135) and `dependency_queue.py` (T136):
+      three queues in one precedence order, each row with the prompt that opens its
+      session; `--start` checks the step's stamp and takes an exclusively created lock,
+      `--check` runs after every finding, `--release` when the session closes;
+    - `queue_common.py`: the order, the stamp, the locks and the page they share;
+    - `check_tree.py`: the impediment without an address (T137), `--session-words`,
+      `no_address` in the JSON;
+    - `panel.py`: three levels, `--pages` (the board and the queues with their doors) and
+      `--back-link` (T143).
+    - Tests: 140 in the folder (79 checker, 26 panel, 35 new).
+  - **New agents**: `build-cleaner` (T141) and `workspace-cleaner` (T142), both `candidate`.
+  - **New skill**: `encoding-safe-edit` (T144, `candidate`) with
+    `runtime/guards/codepage.py` (detect, scan, byte-level replace, repair from an intact
+    copy; 11 tests). The protocol ran in one case with inline commands; the script is the
+    kit's own form of them and has not run in a case yet.
+  - **In existing pieces**:
+    - `change-gate` references/batch-execution.md: the independent reader before the yes
+      (T138, section 1.6) and related tests per change with the whole suite once per step
+      (T139, section 1.9); sections 1.6 and 1.7 became 1.7 and 1.8;
+    - `portfolio-governance`: the board and the queues (section 6), the impediment with an
+      address (section 5), one owner session per file (T140, section 7), a new reference
+      `front-close.md` with the single closing checklist, the sessions opened from a page
+      and the subject tracker from a phone (T145, **design**, never run) in `rhythm.md`;
+    - `test-gate`: the suite once per step; `decision-rounds`: a question to the owner
+      stands alone, one per message (the journal line of 2026-11-01, open until now);
+    - `abstraction-ladder` and `runtime/ladder/generator.py`: a pack with a single tier
+      shows that tier's flowchart on its entry page; the map as the single entrance of the
+      base;
+    - `front-protocol` references/worktrees.md: the end of a worktree;
+    - `INSTALLATION.md`: the parity read (step L6, item 3) and the origin line of a copied
+      piece.
+  - **Third-party notice**: BMAD-METHOD (MIT) for the idea behind T138, in
+    `THIRD-PARTY-NOTICES.md`, `NOTICE` and the README. The kit's text was written from the
+    case's own adaptation; the ten-word comparison against that project **was not run** and
+    is owed before the release that ships it.
+  - **Left out, on purpose**: the case's own agents for its domain, its stack and its
+    stores (case content); a tracking agent per subject (kept as the design note T145: an
+    agent adds always-on cost, [EK#15](DECISIONS.md)); a parity tool (the read is a
+    procedure in `INSTALLATION.md` for now). Still open from the audit: the migration does
+    not warn when `scope_line` is unset; the portability proof (T100) has no written
+    procedure; the outside kit's domain modelling and memory conventions were not adopted.
+  - **Not verified**: the four new pages were generated and their structure tested, but
+    not opened in a browser by whoever wrote them.
+  - **Adopters: re-check**: the Prepare-only paragraph of `AGENTS.md` gained "every file
+    has one owner session, and only that session commits it".
+  - **Case files to reshape**: an open impediment that another session resolves cites
+    `<project>:<ITEM>` in its "Resolves"; a `suite` proof records the commit, the count
+    and the time; an execution card's Order of changes names the related tests per change
+    and the whole suite as its last change, and its State gains the "Independent reading"
+    line; a case that wants tabs in the dependency queue adds `_dependency-tabs.md` to its
+    data folder; a copy of a kit piece gains its `**Origin**` line.
+
 - **Open source under the Apache License 2.0 (2026-11-15, EK#37)**. The kit gets its own
   public repository; the paid part is the service around it.
   - Added `LICENSE` (the official Apache-2.0 text), `NOTICE` (copyright, the adapted

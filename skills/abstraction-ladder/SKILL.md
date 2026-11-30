@@ -120,7 +120,9 @@ spec is a conflict (`tree_index.py` reports it) - a re-run of either overwrites 
    `draft` until validated; `pending` notes for what is missing; `drills_into` when the
    box has its own diagram.
 5. **Generate**: `python runtime/ladder/generator.py <pack>/manifest.json` (`--check`
-   validates only). Output: tier picker, one flowchart per tier, one leaf page per box
+   validates only). Output: tier picker (a pack with a **single tier** has nothing to
+   pick: its entry page shows that tier's flowchart itself, so every box is one click
+   closer), one flowchart per tier, one leaf page per box
    per tier, a coverage matrix. A box missing from a tier still gets a page (`missing` +
    placeholder): there is no escape hatch.
 
@@ -171,6 +173,23 @@ spec is a conflict (`tree_index.py` reports it) - a re-run of either overwrites 
    was protecting.
 5. Close with the retention chain ([`retain-knowledge`](../retain-knowledge/SKILL.md)):
    what changed in the map and why.
+
+## The map as the single entrance of the base
+
+A base that also runs [`portfolio-governance`](../portfolio-governance/SKILL.md) ends up
+with two loose doors: the map and the governance panel. Make the map the one entrance:
+
+- **One box for governance, alone on the first row and without arrows** (`row: 0`, no
+  `edges_to`, status `pointer`, `drills_into` the panel's page): governance is not a
+  project in the chain of dependencies - it looks at all of them from above - so it sits
+  in a band of its own, outside the flow.
+- **The panel links back** to the map (`panel.py --back-link`,
+  [`runtime/portfolio`](../../runtime/portfolio/README.md#the-panel)).
+- **Source and output apart**: the manifest and the specs are the versioned source; with
+  `out_dir` the generated pages go to the base's derived-artifacts area, which version
+  control ignores, and are rebuilt from the source - never edited by hand.
+
+Nothing of the panel moves; the box is a new top-level box, hence a decision (below).
 
 ## Decisions, not content
 

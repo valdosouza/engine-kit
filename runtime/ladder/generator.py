@@ -164,10 +164,8 @@ def build(manifest_path, out_dir, check_only):
     if report.errors:
         return 1
 
-    pages = {}            # absolute path -> html
-    coverage = []         # (node, tier, status, placeholder?)
-    for tier in audiences:
-        tid = tier["id"]
+    def tier_svg(tid, base_dir, warn):
+        """The tier's flowchart, with every href relative to `base_dir` (the page that embeds it)."""
         tier_dir = os.path.join(out_dir, tid)
         svg = [lc.svg_open(canvas_w, canvas_h), lc.ARROW_DEFS]
         for n in nodes:
@@ -176,15 +174,23 @@ def build(manifest_path, out_dir, check_only):
         for n in nodes:
             entry = tier_entry(n, tid)
             status = entry.get("status", "missing")
-            href = n["id"] + ".html"
+            href = lc.href_between(os.path.join(tier_dir, n["id"] + ".html"), base_dir)
             if entry.get("drills_into"):
-                href = lc.href_between(os.path.join(out_dir, entry["drills_into"]), tier_dir)
-                if not check_only and not os.path.isfile(os.path.join(out_dir, entry["drills_into"])):
+                href = lc.href_between(os.path.join(out_dir, entry["drills_into"]), base_dir)
+                if warn and not check_only and not os.path.isfile(os.path.join(out_dir, entry["drills_into"])):
                     report.warn("node '%s', tier '%s': drills_into '%s' does not exist (yet) in the output"
                                 % (n["id"], tid, entry["drills_into"]))
             svg.append(lc.box_svg(href, n.get("css_class", "box"), fitted[n["id"]], lc.STATUS_COLOR[status],
                                   "%s - %s" % (n["label"], status)))
         svg.append("</svg>")
+        return svg
+
+    pages = {}            # absolute path -> html
+    coverage = []         # (node, tier, status, placeholder?)
+    for tier in audiences:
+        tid = tier["id"]
+        tier_dir = os.path.join(out_dir, tid)
+        svg = tier_svg(tid, tier_dir, True)
         intro = ('<p>%s</p>' % html.escape(tier["intro"])) if tier.get("intro") else ""
         body = (lc.back_link_html({"href": "../index.html", "label": "the tier picker of " + pack_title})
                 + "<h1>%s - %s</h1>%s%s%s" % (html.escape(pack_title), html.escape(tier["label"]), intro,
@@ -219,10 +225,17 @@ def build(manifest_path, out_dir, check_only):
         counts = status_counts([s for (_, t, s, _) in coverage if t is tier])
         items.append('<li><a href="%s/index.html">%s</a>%s<br><small>%s</small></li>'
                      % (tier["id"], html.escape(tier["label"]), role, html.escape(counts)))
+    # A pack with a single tier has nothing to pick: the entry page shows that tier's flowchart
+    # itself, so the boxes are one click closer.
+    single = ""
+    if len(audiences) == 1:
+        single = "\n".join(tier_svg(audiences[0]["id"], out_dir, False)) + lc.legend_html()
     picker = (lc.back_link_html(manifest.get("back_link"))
               + "<h1>%s</h1>" % html.escape(pack_title)
               + ("<p>%s</p>" % html.escape(manifest["intro"]) if manifest.get("intro") else "")
-              + "<p>Pick an audience tier - tiers differ by depth and purpose, not by job title.</p>"
+              + single
+              + ("" if single else
+                 "<p>Pick an audience tier - tiers differ by depth and purpose, not by job title.</p>")
               + "<ul>%s</ul><p><a href=\"coverage.html\">Coverage matrix</a></p>" % "".join(items))
     pages[os.path.join(out_dir, "index.html")] = lc.page(pack_title, pack_nav(pack_title, audiences, False),
                                                          picker, lc.BASE_CSS, footer)

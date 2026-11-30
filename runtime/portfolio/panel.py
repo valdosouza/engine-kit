@@ -16,7 +16,13 @@ Usage:
   python panel.py <data-dir> --out <governance-dir> [--today YYYY-MM-DD] [--notes FILE]
                   [--usage FILE] [--sessions FILE] [--sprint FILE] [--sprint-start FILE]
                   [--write-sprint-start FILE] [--capacity N] [--owner-hours N]
-                  [--minutes-per-decision N] [--owner WORDS]
+                  [--minutes-per-decision N] [--owner WORDS] [--session-words WORDS]
+                  [--pages [--order FILE] [--rules FILE] [--tabs FILE]]
+                  [--back-link HREF [--back-label TEXT]]
+
+  --pages         also generate, beside the panel, the project board (board.py) and the
+                  execution, decision and dependency queues, and put their doors on the panel
+  --back-link     a link above the title, back to the entry page of the base (its map)
 
   --usage         the plan's usage (JSON), read from the plan just before generating
   --sessions      the open sessions (JSON), with the project folders that attach them
@@ -102,9 +108,11 @@ def norm_folder(path):
 
 # ---------------------------------------------------------------- inputs
 
-def measure(data_dir, today, capacity, notes):
+def measure(data_dir, today, capacity, notes, session_words=None):
     """The checker's --json, computed in-process, as plain JSON values."""
-    projects, milestones, count, errors, alerts, warnings, _ = check_tree.run_check(data_dir, today, capacity, notes)
+    words = check_tree.split_words(session_words) if session_words is not None else None
+    projects, milestones, count, errors, alerts, warnings, _ = check_tree.run_check(data_dir, today, capacity, notes,
+                                                                                   session_words=words)
     data = check_tree.to_json(projects, milestones, today, errors, alerts, warnings, capacity,
                               count.portfolio_velocity, count.rule_from)
     return json.loads(json.dumps(data, default=str))
@@ -659,6 +667,24 @@ ol.queue{padding-left:1.3em;margin:6px 0}ol.queue li{margin:6px 0}
 .kpi span{color:var(--muted);font-size:.82rem}
 footer{margin-top:40px;color:var(--muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:12px}
 details summary{cursor:pointer;color:var(--accent)}
+a{color:var(--accent)}
+.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0 6px}
+.door{display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:16px 18px;color:var(--fg);text-decoration:none}
+.door:hover{border-color:var(--accent)}.door b{font-size:1.3rem}.door .lab{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}
+a.kpi{color:var(--fg);text-decoration:none;border-left-width:4px}a.kpi:hover{border-color:var(--accent)}
+a.kpi.bad{border-left-color:var(--bad)}a.kpi.warn{border-left-color:var(--warn)}a.kpi.ok{border-left-color:var(--ok)}
+details.mline,details.deep{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:6px 0}
+details.mline>summary,details.deep>summary{list-style-position:inside;padding:9px 14px;color:var(--fg)}
+details.mline>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+details.mline .card{border:0;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.mline .id{color:var(--muted);font-size:.85rem}.mline .name{font-weight:600;flex:1 1 220px}
+.mline .when{min-width:110px}.mline .pct{flex:0 1 160px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--null)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.projs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.proj{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--fg);text-decoration:none}
+a.proj:hover{border-color:var(--accent)}
+details.deep .body{padding:0 14px 12px}
 @media (max-width:560px){dl{grid-template-columns:1fr;gap:1px 0}dt{margin-top:8px;font-size:.76rem;text-transform:uppercase}.card header{flex-direction:column;align-items:flex-start;gap:2px}}
 """
 
@@ -926,52 +952,153 @@ def sprint_html(p):
     return '\n'.join(out)
 
 
+def sections_h3(block):
+    """Cut a block into sections at its <h3> headings: [(title, body)]."""
+    parts = re.split(r'<h3>(.*?)</h3>', block)
+    out = [('', parts[0])] if parts[0].strip() else []
+    for i in range(1, len(parts), 2):
+        out.append((parts[i], parts[i + 1]))
+    return out
+
+
+def deeper(ident, title, body, hint=''):
+    return ('<details class="deep" id="%s"><summary><b>%s</b>%s</summary><div class="body">%s</div></details>'
+            % (ident, title, (' <span class="sub">%s</span>' % hint) if hint else '', body))
+
+
+def project_cards(p):
+    """One card per project, grouped by the charter's Product; with --pages each one opens the board on that project."""
+    groups, order = {}, []
+    for pn in sorted(p.d['projects']):
+        product = p.d['projects'][pn]['charter'].get('Product') or 'Other projects'
+        if product not in groups:
+            groups[product] = []
+            order.append(product)
+        groups[product].append(pn)
+    pages = getattr(p.opts, 'pages', False)
+    out = []
+    for product in order:
+        cards = []
+        for pn in groups[product]:
+            r = p.d['projects'][pn]['summary']
+            pc = round(100 * r['done'] / r['total']) if r['total'] else 0
+            chips = []
+            if r['to_decide']:
+                chips.append('<span class="chip warn">%d to decide</span>' % r['to_decide'])
+            if r['stopped']:
+                chips.append('<span class="chip bad">%d stopped</span>' % r['stopped'])
+            if r['ready']:
+                chips.append('<span class="chip ok">%d ready</span>' % r['ready'])
+            inner = ('<b>%s</b><span class="pct"><span class="bar"><i style="width:%d%%"></i></span>'
+                     '<span class="num sub">%d/%d</span></span><span>%s</span>'
+                     % (esc(pn), pc, r['done'], r['total'], ' '.join(chips) or '<span class="sub">up to date</span>'))
+            cards.append('<a class="proj" href="board.html#%s">%s</a>' % (esc(pn), inner) if pages
+                         else '<div class="proj">%s</div>' % inner)
+        out.append('<h3>%s</h3><div class="projs">%s</div>' % (esc(product), ''.join(cards)))
+    return ''.join(out)
+
+
 def panel_html(p):
+    """The panel in three levels: at the DOOR, what waits for the owner and one line per milestone and per
+    project (with --pages, also the doors to the board and the three queues); to GO DEEPER, each milestone and
+    each section opens in place; a PROJECT opens on the board. Nothing left the page: it only changed level."""
     d = p.d
     tot = sum(P['summary']['total'] for P in d['projects'].values())
     done = sum(P['summary']['done'] for P in d['projects'].values())
     n, days = p.sprint_day()
+    pages = getattr(p.opts, 'pages', False)
+    back = getattr(p.opts, 'back_link', None)
     parts = ['<!doctype html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
              '<meta name="viewport" content="width=device-width, initial-scale=1">',
              '<!-- generated by runtime/portfolio/panel.py on %s - do not edit -->' % esc(d['today']),
-             '<title>Portfolio panel</title>', '<style>%s</style>' % CSS, '</head>', '<body>', '<main>',
-             '<h1>Portfolio panel</h1><p class="sub">Generated from the trees on %s%s / %d projects, %d/%d steps (%d%%) / '
-             'capacity %g days of steps per sprint, portfolio velocity %s</p>' % (
-                 esc(d['today']), (' / sprint %s, day %d of %d' % (esc(p.sprint['fields'].get('Sprint', '-')), n, days)) if n else '',
-                 len(d['projects']), done, tot, round(100 * done / tot) if tot else 0, p.capacity, num(p.factor))]
-    active = [mk for mk in d['milestones'] if mk.get('active')]
-    lights = dict((c, sum(1 for mk in active if mk.get('light') == c)) for c in ('red', 'amber', 'green'))
-    kp = ['<div class="kpi"><b>%d / %d / %d</b><span>active milestones red / amber / green</span></div>'
-          % (lights['red'], lights['amber'], lights['green']),
-          '<div class="kpi"><b>%d</b><span>blockers on an active milestone the owner resolves</span></div>'
-          % sum(1 for b in p.blockers if b['owner'] and b['active']),
-          '<div class="kpi"><b>%d</b><span>open questions holding an active milestone</span></div>'
-          % sum(1 for q in p.questions if q['active']),
-          '<div class="kpi"><b>%d</b><span>release words pending</span></div>' % len(p.release),
-          '<div class="kpi"><b>%d / %d</b><span>checker errors / alerts</span></div>' % (len(d['errors']), len(d['alerts']))]
-    parts.append('<div class="kpis">' + ''.join(kp) + '</div>')
+             '<title>Portfolio panel</title>', '<style>%s</style>' % CSS, '</head>', '<body>', '<main>']
+    if back:
+        parts.append('<p class="sub"><a href="%s">&larr; %s</a></p>' % (esc(back), esc(getattr(p.opts, 'back_label', None) or 'Map')))
+    parts.append('<h1>Portfolio panel</h1><p class="sub">Generated from the trees on %s%s / %d projects, %d/%d steps (%d%%)</p>' % (
+        esc(d['today']), (' / sprint %s, day %d of %d' % (esc(p.sprint['fields'].get('Sprint', '-')), n, days)) if n else '',
+        len(d['projects']), done, tot, round(100 * done / tot) if tot else 0))
+
+    # level 1 - the doors
+    if pages:
+        to_decide = sum(P['summary']['to_decide'] for P in d['projects'].values())
+        ready = [r for r, it in p.steps.items() if it.get('ready') and not it.get('done')]
+        impeded = sum(P['summary']['impeded'] for P in d['projects'].values())
+        parts.append(
+            '<div class="doors">'
+            '<a class="door" href="board.html"><span class="lab">Where each project stands</span><b>Project board</b>'
+            '<span class="sub">%d project(s) as a tree / <b class="num">%d</b> step(s) waiting for a decision</span></a>'
+            '<a class="door" href="exec-queue.html"><span class="lab">What to code, in which order</span><b>Execution queue</b>'
+            '<span class="sub"><b class="num">%d</b> step(s) ready / <b class="num">%d</b> free now (one per project)</span></a>'
+            '<a class="door" href="decision-queue.html"><span class="lab">What to decide, in which order</span>'
+            '<b>Decision queue</b><span class="sub">the free decisions per project, aligned with one another</span></a>'
+            '<a class="door" href="dependency-queue.html"><span class="lab">What to resolve first</span>'
+            '<b>Dependency queue</b><span class="sub"><b class="num">%d</b> open impediment(s), as a chain / '
+            '<b class="num">%d</b> step(s) held by them</span></a></div>'
+            % (len(d['projects']), to_decide, len(ready), len({r.split(':')[0] for r in ready}), len(p.blockers), impeded))
+
+    # level 1 - what waits for the owner (each number opens its section)
+    n_block = sum(1 for b in p.blockers if b['owner'] and b['active'])
+    n_quest = sum(1 for q in p.questions if q['active'])
+    tiles = [(n_block, 'blockers on an active milestone the owner resolves', 'sec-1', 'bad' if n_block else 'ok'),
+             (n_quest, 'open questions holding an active milestone', 'sec-4', 'warn' if n_quest else 'ok'),
+             (len(p.release), 'release words pending', 'sec-2', 'warn' if p.release else 'ok'),
+             (len(p.proofs), 'proofs that need a human eye', 'sec-3', 'warn' if p.proofs else 'ok')]
+    parts.append('<h2>What waits for the owner</h2><div class="kpis">' + ''.join(
+        '<a class="kpi %s" href="#%s"><b>%d</b><span>%s</span></a>' % (c, a, v, esc(t)) for v, t, a, c in tiles) + '</div>')
+
+    # level 1 -> 2 - milestones: one line each; the whole card opens in place
     parts.append('<h2>Milestones - what is left, does it fit, what holds it</h2>')
-    parts.append('<p class="sub">Light = coverage of the decision stock in sprints (red &lt; 1, amber 1 to 2, green from 2). '
-                 '"In tokens" = the slice\'s capacity until the deadline against the days of steps left; "by the deadline" '
-                 '= the critical path against the days to the deadline.</p>')
-    parts.append('<div class="cards">' + '\n'.join(milestone_card(mk, p) for mk in d['milestones'] if not mk.get('after_window')) + '</div>')
-    after = [mk for mk in d['milestones'] if mk.get('after_window')]
-    if after:
-        parts.append('<h3>After the milestones (windows without cadence)</h3><div class="cards">'
-                     + '\n'.join(milestone_card(mk, p) for mk in after) + '</div>')
+    parts.append('<p class="sub">One line per milestone; open it for the whole card. Light = coverage of the decision '
+                 'stock in sprints (red &lt; 1, amber 1 to 2, green from 2). "In tokens" = the slice\'s capacity until the '
+                 'deadline against the days of steps left; "by the deadline" = the critical path against the days to the '
+                 'deadline.</p>')
+    for group in ([mk for mk in d['milestones'] if not mk.get('after_window')],
+                  [mk for mk in d['milestones'] if mk.get('after_window')]):
+        for mk in group:
+            r = mk['summary']
+            pc = round(100 * r['done'] / r['total']) if r['total'] else 0
+            deadline = read_date(mk.get('deadline'))
+            when = ('%s / %d days' % (deadline.isoformat(), mk['days_to_deadline'])
+                    if deadline and mk.get('days_to_deadline') is not None else 'deadline to decide')
+            fit = ('<span class="chip %s">%s by the deadline</span>'
+                   % ('ok' if mk['fit'] == 'fits' else ('warn' if mk['fit'] == 'may not fit' else 'bad'), esc(mk['fit']))
+                   if mk.get('fit') else '')
+            parts.append('<details class="mline" id="m-%s"><summary><span class="dot %s" title="light: %s"></span>'
+                         '<span class="id num">%s</span><span class="name">%s</span><span class="sub num when">%s</span>'
+                         '<span class="pct"><span class="bar"><i style="width:%d%%"></i></span><span class="num sub">%d%%</span></span>'
+                         '%s</summary>%s</details>'
+                         % (esc(mk['id']), LIGHT_CLASS.get(mk.get('light'), 'null'), esc(mk.get('light') or 'none'),
+                            esc(mk['id']), esc(mk['name']), esc(when), pc, pc, fit, milestone_card(mk, p)))
+
+    # level 1 -> 3 - projects
     parts.append('<h2>Projects</h2>')
-    parts.append(projects_table(p))
-    parts.append('<h2>Sprint</h2>')
-    parts.append(sprint_html(p))
-    parts.append('<h2>Day queue - %s</h2>' % esc(d['today']))
-    parts.append('<p class="sub">What the owner\'s hours buy most, in this order. The same content is in DAY-QUEUE.md.</p>')
-    parts.append(day_queue_html(p))
+    if pages:
+        parts.append('<p class="sub">A project opens the board on it: its subjects, its open steps and the prompt to '
+                     'answer its decisions.</p>')
+    parts.append(project_cards(p))
+
+    # level 2 - to go deeper: every section closed until it is needed
+    parts.append('<h2>To go deeper - day queue of %s</h2>' % esc(d['today']))
+    parts.append('<p class="sub">What the owner\'s hours buy most, in this order (the same content is in DAY-QUEUE.md); '
+                 'then the detail of the projects, the sprint and the measure.</p>')
+    for i, (title, body) in enumerate(sections_h3(day_queue_html(p)), 1):
+        parts.append(deeper('sec-%d' % i, title or 'Day queue', body, 'day queue'))
+    notes = ''
     if p.gov_notes:
-        parts.append('<h3>Last governance notes</h3><ul class="list">%s</ul>' % ''.join(
+        notes = '<h3>Last governance notes</h3><ul class="list">%s</ul>' % ''.join(
             '<li>%s / %s: %s</li>' % (g['date'].isoformat(), esc(g['subject'][:90]), esc(g['pending'][:200] or g['text'][:200]))
-            for g in reversed(p.gov_notes)))
+            for g in reversed(p.gov_notes))
+    parts.append(deeper('sec-projects', 'Projects table', projects_table(p) + notes,
+                        'the fronts\' notes, the open sessions, the next step'))
+    parts.append(deeper('sec-sprint', 'Sprint', sprint_html(p), 'the batch planned against done, the slices'))
+    active = [mk for mk in d['milestones'] if mk.get('active')]
+    lights = ' / '.join('%s %s' % (mk['id'], mk.get('light') or 'no light') for mk in active) or 'no active milestone'
+    parts.append(deeper('sec-measure', 'How the measure is made',
+                        '<p class="sub">Capacity %g days of steps per sprint / portfolio velocity %s / checker errors and '
+                        'alerts %d / %d / %s</p>' % (p.capacity, num(p.factor), len(d['errors']), len(d['alerts']), esc(lights))))
     if d['errors']:
-        parts.append('<h3>Format errors</h3>' + ''.join('<div class="alert">%s</div>' % esc(e) for e in d['errors']))
+        parts.append('<details class="deep" id="sec-errors" open><summary><b>Format errors</b></summary><div class="body">%s'
+                     '</div></details>' % ''.join('<div class="alert">%s</div>' % esc(e) for e in d['errors']))
     collected = sorted({x for x in ((p.usage or {}).get('collected_at'), (p.sessions or {}).get('collected_at')) if x})
     parts.append('<footer>Sources: the data folder through runtime/portfolio/check_tree.py, the fronts\' notes, the sprint '
                  'file, the plan\'s usage and the open sessions%s. Generated by runtime/portfolio/panel.py on %s - nobody '
@@ -1130,6 +1257,17 @@ def main(argv=None):
                     help='minutes of the owner per question or blocker (default %g)' % MINUTES_PER_DECISION)
     ap.add_argument('--owner', default=OWNER_WORDS,
                     help='comma-separated words that mark a "Resolves" as the owner\'s (default "%s")' % OWNER_WORDS)
+    ap.add_argument('--pages', action='store_true',
+                    help='also generate the project board and the execution, decision and dependency queues, and put '
+                         'their doors on the panel')
+    ap.add_argument('--back-link', help='a link shown above the title, back to the entry page of the base (its map)')
+    ap.add_argument('--back-label', default='Map', help='the text of --back-link (default "Map")')
+    ap.add_argument('--order', help="--pages: the owner's confirmed order of the projects (one project per line)")
+    ap.add_argument('--rules', help="--pages: the case's own lines, appended to every copied prompt")
+    ap.add_argument('--tabs', help="--pages: the dependency queue's tabs rule file")
+    ap.add_argument('--session-words', default=check_tree.SESSION_WORDS,
+                    help='comma-separated words that say "another session resolves it" in an impediment\'s "Resolves" '
+                         '(default "%s")' % check_tree.SESSION_WORDS)
     args = ap.parse_args(argv)
     today = check_tree.read_date(args.today) if args.today else datetime.date.today()
     if today is None:
@@ -1141,7 +1279,7 @@ def main(argv=None):
     if args.capacity <= 0 or args.owner_hours <= 0 or args.minutes_per_decision <= 0:
         print('--capacity, --owner-hours and --minutes-per-decision must be above 0')
         return 2
-    for opt in ('notes', 'usage', 'sessions', 'sprint', 'sprint_start'):
+    for opt in ('notes', 'usage', 'sessions', 'sprint', 'sprint_start', 'order', 'rules', 'tabs'):
         path = getattr(args, opt)
         if path and not os.path.isfile(path):
             print('--%s: file not found: %s' % (opt.replace('_', '-'), path))
@@ -1152,7 +1290,7 @@ def main(argv=None):
         print('not valid JSON: %s' % exc)
         return 2
 
-    d = measure(args.folder, today, args.capacity, args.notes)
+    d = measure(args.folder, today, args.capacity, args.notes, args.session_words)
     notes, gov = read_notes(args.notes, list(d['projects']))
     p = Panel(d, args, notes, gov, read_sprint(args.sprint), start, sessions, usage)
 
@@ -1161,6 +1299,15 @@ def main(argv=None):
     write(queue, day_queue_md(p))
     write(page, panel_html(p))
     rows = decision_view.write_views(d, args.folder, os.path.join(args.out, 'panel', 'decisions'))
+    if args.pages:
+        import board
+        import decision_queue
+        import dependency_queue
+        import exec_queue
+        import queue_common
+        pf = queue_common.Portfolio(args, today, board.__file__)
+        for tool in (board, exec_queue, decision_queue, dependency_queue):
+            tool.generate(pf.sibling(tool))
     if args.write_sprint_start:
         write(args.write_sprint_start, json.dumps(sprint_start(d), ensure_ascii=True, indent=1) + '\n')
         print('sprint-start measure: %s' % args.write_sprint_start)

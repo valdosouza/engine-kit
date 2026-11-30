@@ -3,7 +3,7 @@
 **An open method for AI-assisted software work in software houses: the owner decides, the
 AI organizes and builds behind gates, and every lesson is kept.**
 
-**Version**: 0.7.0 - 34 skills, 11 agents, 16 runtime tool groups, 28 templates, 132 registered techniques
+**Version**: 0.7.0 - 35 skills, 13 agents, 16 runtime tool groups, 28 templates, 145 registered techniques
 **Scope**: method
 **License**: [Apache-2.0](LICENSE) - free to use, adapt and redistribute, commercially too
 
@@ -162,8 +162,9 @@ run in a real case yet - a proposal, labelled as such).
 | [`memory-engineering`](skills/memory-engineering/SKILL.md) | Continuous | operating | Memory as an architectural capability: classes mapped to stores (cards are the semantic layer), episodic logs with typed claims, before/after-action loops, pipeline gate, the consolidation cycle (one area, evidence links to every log, flag flipped last) |
 | [`archive-card`](skills/archive-card/SKILL.md) | Continuous | operating | One reusable rule per file from facts at 0.8 or more: the card decision at every closing and cycle (new / strengthen / no card), strengthen instead of duplicating, supersession without deletion, time-minted ids, VCS-neutral provenance |
 | [`weekly-report`](skills/weekly-report/SKILL.md) | Continuous | candidate | One person's week for the planner, from evidence only: commits by the author field, tracker changes dated by the change date; done = worked and handed over, pending with the person's own time estimate; prepare-only (the person sends it) |
-| [`portfolio-governance`](skills/portfolio-governance/SKILL.md) | Continuous | candidate | One owner, several projects: an evidence-driven work tree per project whose state nobody types, a decision stock per milestone with a traffic light, one yes per batch, the blocker as the only way back to the owner, a generated day queue and panel; it measures, orders and asks, never decides |
+| [`portfolio-governance`](skills/portfolio-governance/SKILL.md) | Continuous | candidate | One owner, several projects: an evidence-driven work tree per project whose state nobody types, a decision stock per milestone with a traffic light, one yes per batch, the blocker as the only way back to the owner, a generated day queue and panel, a project board and three queues (execution, decision, dependency) whose copied prompts open each session under a lock; it measures, orders and asks, never decides |
 | [`dev-servers`](skills/dev-servers/SKILL.md) | Continuous | candidate | Start or restart local services: free each port first, start every service in the background, watch the logs until each is up, fix known boot failures or stop and ask |
+| [`encoding-safe-edit`](skills/encoding-safe-edit/SKILL.md) | Continuous | candidate | Edit or repair a source file kept in a legacy code page: detect its encoding from the bytes, edit at the byte level in that encoding, scan for the replacement character, rebuild a damaged file from an intact copy; never converts an encoding as a side effect |
 | [`console-fill`](skills/console-fill/SKILL.md) | Release | design | Fill a web console from a versioned sheet: local pre-flight, owner gates for the plan, declarations, secrets and the final submit, resume when the item exists, look before claiming |
 | [`staged-release`](skills/staged-release/SKILL.md) | Release | design | Ship a new version through a store's or registry's official API: validate, upload to a track, promote, staged rollout with a brake; production only on the owner's word |
 | [`evaluate-harness`](skills/evaluate-harness/SKILL.md) | Self-improvement | design | Judge a change to the harness by data: a minimal trace per session, a composite score with named components (cost kept apart), a Pareto front per task kind, a verdict the owner approves - never auto-promote; never run |
@@ -188,10 +189,12 @@ that holds their procedure.
 | [`ecosystem-curator`](agents/ecosystem-curator.md) | Ecosystem map | candidate | Keeps the abstraction-ladder map current: chooses mode A (generator) or mode B (extend an approved page), edits the spec never the HTML, verifies parity before claiming it |
 | [`docs-writer`](agents/docs-writer.md) | Documentation | operating | The single writer of code-derived docs: template by unit type, required sections validated, one table per data document, provenance on every document, links only to markdown, never speculates; tester handoffs |
 | [`build-analyst`](agents/build-analyst.md) | Build audit | candidate | Runs a registered build, audits every risky warning as a finding with file:line and a real fix (never a suppression), verdict CLEAN / SUFFICIENT / BROKEN, report archived with the work item |
+| [`build-cleaner`](agents/build-cleaner.md) | Build | candidate | Runs the registered build for any session, so nobody asks a person to compile, and zeroes the project's own warnings and hints by class under one rule - behaviour untouched, else reported as needing a decision; never a suppression, never a commit |
 | [`settings-mapper`](agents/settings-mapper.md) | Ecosystem build | operating | Finds and registers every setting that changes an execution path, before any pipeline is mapped: kinds incl. frozen code flags, reachability per build profile, areas and cross-area, patterns as the case's table; only writer of the settings registry |
 | [`pipeline-builder`](agents/pipeline-builder.md) | Ecosystem build | operating | Maps one path per area and condition and satisfies the pipeline gate: asks which settings are active, reads the merged layer and checks graph freshness, collisions, client deltas, override parity (candidate), shared-state analysis |
 | [`version-diff`](agents/version-diff.md) | Cross-version check | candidate | Compares a unit and its pipelines across the active maintained lines from each line's documents, never code; coverage first, a missing document stops it; DIFF with port candidates the owner decides |
 | [`folder-importer`](agents/folder-importer.md) | Legacy intake | candidate | A person's local folders of past work items into the base's ticket folders, one at a time: backup gate, first folder supervised, dedup, curate (no secrets), only that folder versioned, commit and deletion prepared, deletion only after it landed |
+| [`workspace-cleaner`](agents/workspace-cleaner.md) | Workspace hygiene | candidate | One folder per project, in step with its server: finds worktrees, second clones and copies left behind, proves each one whole on the remote before it leaves, reports what lives only on this machine; check mode by default, removal only with the owner's quoted word |
 
 ### Runtime tools
 
@@ -227,7 +230,7 @@ The templates a case copies and fills in are in [`templates/`](templates/) and l
 | [`docs/KNOWLEDGE-BASE-STRUCTURE.md`](docs/KNOWLEDGE-BASE-STRUCTURE.md) | Phase 0 - the vessel's layout: `AGENTS.md` + thin adapters, projects and areas, registers, what each file is and which tool checks it |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The three layers (method / runtime / case) and how material flows between them |
 | [`docs/MATURITY.md`](docs/MATURITY.md) | The maturity labels and how a technique moves up |
-| [`docs/TECHNIQUES.md`](docs/TECHNIQUES.md) | **The technique register and its coverage**: every technique the method knows (T01-T132), where it lives in the kit or which wave brings it, and how much of the register the kit already holds. Source of record: [`docs/techniques.csv`](docs/techniques.csv); `kit_lint.py` keeps it honest |
+| [`docs/TECHNIQUES.md`](docs/TECHNIQUES.md) | **The technique register and its coverage**: every technique the method knows (T01-T145), where it lives in the kit or which wave brings it, and how much of the register the kit already holds. Source of record: [`docs/techniques.csv`](docs/techniques.csv); `kit_lint.py` keeps it honest |
 | [`docs/AUTHORING.md`](docs/AUTHORING.md) | How to write a skill or an agent: which one (judgment / fixed procedure / what a script can check), required sections, the "Use when" description rule and its always-on token cost, references/ and templates/, maturity, size, links, no case content |
 | [`docs/MIGRATION.md`](docs/MIGRATION.md) | Adoption-first migration: counterparts before retirement, by script with a dry run, never fix content, SUPERSEDED never deleted, the frozen-source retirement gate; the 0.7.0 consolidation as worked example |
 | [`JOURNAL.md`](JOURNAL.md) | The product journal: one method insight per line, append-only, the one-session deadline, how a line graduates into a technique row |
@@ -261,7 +264,7 @@ Your company's content - the case - never enters this repository
 ## Project status
 
 **0.7.0**, before 1.0. The technique register ([docs/TECHNIQUES.md](docs/TECHNIQUES.md))
-lists 132 techniques: 131 are in the kit, one is partial. That one is the **portability
+lists 145 techniques: 144 are in the kit, one is partial. That one is the **portability
 proof**: a whole cycle run with the kit alone on a project unrelated to the cases it came
 from. Version 1.0 is reserved for the release that passes it
 ([DECISIONS.md](DECISIONS.md), EK#8). Progress is measured by the register, not claimed.
@@ -292,5 +295,6 @@ Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) 
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 The kit adapts techniques from [harness-kit](https://github.com/romabeckman/harness-kit)
-(MIT); each place that uses one says so. The license grants no right to use the names
+(MIT) and one idea from [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) (MIT);
+each place that uses one says so. The license grants no right to use the names
 "Engine Kit" or "engine-kit" for a derived product or service.

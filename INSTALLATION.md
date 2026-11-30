@@ -225,7 +225,7 @@ A tool is not thrown away - it is registered and governed:
 | Note-taking vault (e.g. Obsidian) | Open `knowledge-base\` as a vault (or include the folder in the current vault). `[[wiki-style]]` links work natively |
 | Code indexer (graph/search) | Register it in the central index as a resource (name, where it runs, what it indexes). It is the engine of the sizing and reading of a large legacy (step L1) |
 | AI tool memory | Register it in the index. Rule: the TOOL stores; the `retain-knowledge` skill decides WHAT and WHERE - memory without a process becomes noise |
-| A kit of the case's own, or pieces taken from another kit (a third-party kit, an older version of this one) | A provenance register beside them (for example `skills/PROVENANCE.md`): one row per piece - author, licence, the kit and version it came from, what was changed since. The third-party attribution and licence notices are kept as received; a piece whose licence is unknown is a question for the owner before it is copied again |
+| A kit of the case's own, or pieces taken from another kit (a third-party kit, an older version of this one) | A provenance register beside them (for example `skills/PROVENANCE.md`): one row per piece - author, licence, the kit and version it came from, what was changed since. A copy of one of this kit's pieces also says so in itself, on a line under its Scope line (`**Origin**: engine-kit, <path>, commit <hash>`), so that the parity read of step L6 can compare it with the kit at that commit. The third-party attribution and licence notices are kept as received; a piece whose licence is unknown is a question for the owner before it is copied again |
 | Documentation already generated (by the indexer or by hand) | Do NOT redo it: move/link it into the project's mirror in the base and run the **census** over it (step 7). A document inside a read-only code tree is linked, never moved; the census classifies it by path ([`scope-census`](skills/scope-census/SKILL.md), linked legacy documents) |
 
 ### Step 7 - Census of the existing collection
@@ -355,6 +355,17 @@ while it keeps running follows [`migration-direction`](skills/migration-directio
    `JOURNAL.md`, distilled into English, and says where each landed - the kit piece and the
    kit version that carries it; an adopter never writes in the kit ([EK#1](DECISIONS.md),
    [`retain-knowledge`](skills/retain-knowledge/SKILL.md) section 2).
+3. **The parity read** - before the kit's author distills, and whenever the case and the
+   kit have gone some weeks without one. The outbox is the first source, but it is only as
+   good as its last line: a case that stopped writing it has improved its own skills,
+   agents and tools without telling anyone. So the read also takes, from the case's base:
+   every skill, agent and tool **created or changed since the last distillation** (the
+   VCS log of those folders since that date), and every **copy of a kit piece** the case
+   keeps, compared with the kit at the commit its origin line names - what the copy
+   changed is a candidate for the kit, what the kit changed since is a candidate for the
+   copy. Each difference ends as one of three: an outbox line (method, to distill), "case
+   content" (it stays), or "already in the kit". The date of the read is written in the
+   outbox, so that the next one starts there.
 
 **Installation success criterion (legacy)**: one full cycle (assess -> conceptualize ->
 decide -> retain) run on a pilot unit, with everything recorded in the base. From there on

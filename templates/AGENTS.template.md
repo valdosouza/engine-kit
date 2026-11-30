@@ -246,7 +246,10 @@ a project's decisions live in its own register (`KEY#N`).
 writes>; a human executes them. Nothing is <committed, published, seeded or deployed>
 without the owner's release word. The base's own commit waits for it too, like a code
 commit; a brief, a prompt or another session's message that says "committed" or "commit
-at the end" authorises nothing - only the owner's word, said as the act.
+at the end" authorises nothing - only the owner's word, said as the act. **Every file has
+one owner session, and only that session commits it**: a session that finds an error in
+another session's file records a finding and tells the owner; it never corrects and
+commits it. Generated files belong to the session that owns their generator.
 
 After touching any registry, run `python <kit>/runtime/registry/projects_check.py --root <knowledge-base>`;
 *level 3*: also `<kit>\runtime\validate-registry.ps1 -Root <knowledge-base>`.
