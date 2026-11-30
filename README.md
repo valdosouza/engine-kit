@@ -235,7 +235,7 @@ The templates a case copies and fills in are in [`templates/`](templates/) and l
 | [`docs/MIGRATION.md`](docs/MIGRATION.md) | Adoption-first migration: counterparts before retirement, by script with a dry run, never fix content, SUPERSEDED never deleted, the frozen-source retirement gate; the 0.7.0 consolidation as worked example |
 | [`JOURNAL.md`](JOURNAL.md) | The product journal: one method insight per line, append-only, the one-session deadline, how a line graduates into a technique row |
 | [`DECISIONS.md`](DECISIONS.md) | The kit's numbered decisions |
-| [`CHANGELOG.md`](CHANGELOG.md) | Version history |
+| [`CHANGELOG.md`](CHANGELOG.md) | Version history; its older entries are in [`CHANGELOG-ARCHIVE.md`](CHANGELOG-ARCHIVE.md) |
 | [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) | What the kit owes to others, and the tools it uses without shipping them |
 
 ## Repository layout
@@ -254,7 +254,7 @@ engine-kit/
 |-- AGENTS.md         rules for whoever edits the kit
 |-- INSTALLATION.md   choose track, profile and level; Day 1; the days after
 |-- DECISIONS.md      the kit's own numbered decisions (EK#N)
-|-- CHANGELOG.md      every version
+|-- CHANGELOG.md      every version (older entries: CHANGELOG-ARCHIVE.md)
 `-- JOURNAL.md        the product journal: one method insight per line
 ```
 

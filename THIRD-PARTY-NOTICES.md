@@ -69,9 +69,17 @@ SOFTWARE.
 - **What the kit did not take**: no source code, no document copied whole or in part.
 - **How this was checked** (2026-11-30): the kit's section was written without opening the
   BMAD-METHOD files; the repository, the commit, the licence and the copyright line were
-  confirmed on the project's public page that day. The ten-word comparison used for
-  harness-kit **was not run** against BMAD-METHOD: it is owed before the release that
-  ships this section (the human hygiene read of [AGENTS.md](AGENTS.md)).
+  confirmed on the project's public page that day. The same day every tracked file of the
+  kit (323) was compared with every text file of BMAD-METHOD at that commit (688) by shared
+  runs of ten consecutive words. Section 1.6 shares one run: the repository's address. The
+  other prose shares only that address, the trademark sentence quoted above and the
+  standard MIT text (the harness-kit licence below is the same text). 35 code files share
+  runs that are the language's own boilerplate - import lines, the script-folder path
+  idiom, regular-expression literals, an HTML head, SVG marker attributes; the longest is
+  a five-line function that skips a document's front matter, in `runtime/memory_index.py`
+  (15 runs), written the usual way in both projects. A BMAD-METHOD file planted as a kit
+  file gave 1,225 shared runs, so the method does detect copying. The person's read that
+  [AGENTS.md](AGENTS.md) asks for before a release is still owed.
 - **Its licence**: the MIT License, as published in that repository's `LICENSE` file, with
   the copyright line above.
 

@@ -31,7 +31,9 @@ a case's own rules live in that case, never here.
   editing it run `python runtime/coverage.py`.
 - Decisions about the kit are `EK#N` in [DECISIONS.md](DECISIONS.md) (the `decision-rounds`
   format: numbered, permanent, never renumbered; the owner decides).
-- Every change gets a [CHANGELOG.md](CHANGELOG.md) entry; a method insight gets one line in
+- Every change gets a [CHANGELOG.md](CHANGELOG.md) entry (when the file nears the lint's
+  size budget, its oldest entries move, unchanged, to
+  [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md)); a method insight gets one line in
   [JOURNAL.md](JOURNAL.md) in the same session (append-only). A journal line's last column
   names where it landed only after the text is in that file (with the commit or tag);
   until then it stays `open`.
