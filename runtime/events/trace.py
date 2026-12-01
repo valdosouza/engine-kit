@@ -40,10 +40,11 @@ The trace (each field only when a line carries it):
              adversarial gate, when it is the first pass and not a delta; g2_high
   rework     gate passes that failed + times an artifact went back to the go gate; left
              out when the session has no `gate.scored` and no `go.given` line
+  corrections  the session's `claim.recorded` lines of type correction; left out when the
+             session has no claim line (the memory index was not built with the log)
   cost       minutes: from the queue's --start to its --release; tokens: no line has it
   lines, joined   how many lines were added up, how many joined by project and day
   sources    the log and the records its lines point to
-`corrections` has no line yet (its writer is designed, not built): it is always left out.
 
 Exit codes: 0 done; 2 usage, a log that is not there, a traces file that cannot be written.
 
@@ -209,6 +210,9 @@ def trace_of(sid, rows, joined, variant, log_name):
     if passes or gos:
         trace['rework'] = (sum(1 for p in passes if p.get('passed') is False)
                            + sum(max(0, g.get('presented', 1) - 1) for g in gos))
+    claims = [data_of(r) for r in rows if r['type'] == 'claim.recorded']
+    if claims:
+        trace['corrections'] = sum(1 for c in claims if c.get('type') == 'correction')
     minutes = [data_of(r)['minutes'] for r in rows
                if r['type'] in RELEASES and 'minutes' in data_of(r) and not data_of(r).get('pruned')]
     if minutes:

@@ -75,7 +75,7 @@ leaves the field out where none does:
 | `checks` | the closing's own checks, by their names: `true` when the check ran clean, `false` with findings; a check that did not run is left out. The five checks named above have no line yet |
 | `gates` | `g1_first`, `g2_first`: the score of the first `gate.scored` line of the Socratic and of the adversarial gate, when it is the first pass and not a delta; `g2_high` from that adversarial line |
 | `rework` | `gate.scored` lines that did not pass, plus the times an artifact went back to the go gate (`go.given`, `presented` minus one); absent when the session has neither line |
-| `corrections` | no line yet (the memory index's writer is designed): always absent, so H is absent |
+| `corrections` | the session's `claim.recorded` lines of type `correction` (the memory index records a claim when a build first sees it); absent when the session has no claim line, so H is absent then |
 | `cost` | `minutes`: from the queue's `--start` to its `--release`; `tokens`: no line carries a session's tokens |
 | `lines`, `joined` | how many lines were added up, and how many of them had no id and joined by project and day - two fields for the hand check |
 | `sources` | the log, and the records its lines point to |

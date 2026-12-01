@@ -267,12 +267,13 @@ class Command(Case):
         self.assertIn('6 event(s), 2 session(s), 3 wrong line(s)', out)
         self.assertEqual(run(['check', os.path.join(self.tmp, 'none.jsonl')])[0], 2)
 
-    def test_types_lists_built_and_designed(self):
+    def test_types_lists_every_type_with_its_writer(self):
         code, out = run(['types'])
         self.assertEqual(code, 0)
         self.assertRegex(out, 'step[.]started +built')
         self.assertRegex(out, 'card[.]read +built')
-        self.assertRegex(out, 'browser[.]verified +designed')
+        self.assertRegex(out, 'browser[.]verified +built')
+        self.assertNotIn(' designed ', out)                              # every type has its writer
 
     def test_isolated_mode(self):
         r = subprocess.run([sys.executable, '-I', os.path.join(TOOL, 'events.py'), 'emit', self.log, 'go.given',

@@ -748,6 +748,11 @@ class Close(object):
         cmd = self.python(MEMORY_INDEX) + ['build', '--root', self.root, '--db', db]
         if self.projects_file():
             cmd += ['--projects', self.projects_file()]
+        events = self.args.events or self.cfg['events']
+        if events:  # the claims the build before had not seen become `claim.recorded` lines of this session
+            cmd += ['--events', events if os.path.isabs(events) else os.path.join(self.root, events)]
+            if self.args.session:
+                cmd += ['--session', self.args.session]
         code, out = self.tool(res, 'memory_index.py build', cmd, c['level'])
         for line in out.splitlines():
             if '<< FLAG' in line:

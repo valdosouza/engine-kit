@@ -18,6 +18,7 @@ The whole design - every type, what each tool records and in which order the res
 | [`score.py`](score.py) | The evaluator: per trace the components G, R, H, D, E, the quality Q and the cost C; per task kind and variant the medians and spreads; per candidate the reading against the baseline's noise band and the verdict the rule proposes. Prints a report, writes nothing, decides nothing | the traces file, `--config`, `--traces`, `--json` | [below](#the-evaluator) | T59 |
 | [`score.example.json`](score.example.json) | The owner's decision the evaluator reads, to copy beside the traces as `score.json`: the weights, the minimum of sessions, the baseline's name, the cost unit, the decision's id | - | - | T59 |
 | [`tests/`](tests/test_score.py) | 22 unittest tests of the evaluator ([`test_score.py`](tests/test_score.py)): the design's example trace and its score, the cap of a HIGH finding, escapes, a field that is not there, the newest line, lines that are not a trace; the weights with and without the owner's file, a wrong configuration; the design's worked example and its four verdicts, the band under ten sessions, the components both have, none in common, one unit of cost, two task kinds, no baseline, another baseline name; the list of traces, nothing written, the tracer's own line in isolated mode | - | same command | - |
+| [`tests/`](tests/test_memory_events.py) | 10 unittest tests of the memory index's lines ([`test_memory_events.py`](tests/test_memory_events.py)): nothing without the option, the first build, a new log and a claim added, a reworded claim and a card, the log's own session, a log that cannot be written, the lock, isolated mode; the tracer's count of corrections | - | same command | - |
 | [`tests/`](tests/test_events.py) | 22 unittest tests of the writer: the envelope and the append, the harness line, what the log refuses, the types, never inside the kit, `try_emit`, the helpers, the four lines a session types (their data by name and kind, what a line cannot go without, the design's table held to the code), the command line, isolated mode | - | `python -m unittest discover -s runtime/events/tests -p "test_*.py"` | - |
 
 Python 3.8+, standard library only; runs under `python -I`.
@@ -74,14 +75,20 @@ record the acts of their sessions (nine types, from `step.started` to
 `impediment.released`). The close script records `session.closed`
 ([`runtime/close`](../close/README.md)), a suite run `suite.ran`
 ([`runtime/testing`](../testing/README.md)) and a build `build.ran`
-([`runtime/build`](../build/README.md), through this writer: it needs Python). A session
+([`runtime/build`](../build/README.md), through this writer: it needs Python). The browser
+run records `browser.verified` ([`runtime/browser`](../browser/README.md#the-event-log)),
+the guards' hook and `codepage.py` record `guard.fired` and `encoding.repaired`
+([`runtime/guards`](../guards/README.md#the-event-log)), and a build of the memory index
+records `claim.recorded` for each claim the build before had not seen
+([`memory_index.py`](../memory_index.py) `build --events`; the close script passes it its
+log and its session). A session
 records the four conversation facts (`card.read`, `go.given`, `gate.scored`,
 `decision.answered`) with `emit`, at the step of
 [`change-gate`](../../skills/change-gate/SKILL.md),
 [`delivery-gates`](../../skills/delivery-gates/SKILL.md) and
 [`decision-rounds`](../../skills/decision-rounds/SKILL.md) where the fact is written down
 ([the four lines](../../skills/evaluate-harness/references/event-log.md#the-four-lines-a-session-records)).
-The other tools are designed, not built: `types` shows which is which.
+Every type has its writer: `types` lists each with the tool that writes it.
 
 One write per event, in append mode, so that two sessions writing at the same moment do
 not interleave a line; the file is ASCII with LF endings on every system.
@@ -118,6 +125,8 @@ the tools wrote - and a field no line carries is left out and named in the run's
   before anything is added up.
 - `--variant` names the variant the traced sessions ran under; the log does not carry it,
   so without the option the field is left out.
+- `corrections` is the number of the session's `claim.recorded` lines of type `correction`;
+  a session with no claim line has none.
 - Exit codes: `0` done; `2` usage, a log that is not there, a traces file that cannot be
   written or sits inside the kit.
 

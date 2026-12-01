@@ -335,7 +335,7 @@ an owner's answer listed by path, an edited original a finding again, no twin wi
 frozen source; a document with its Scope line never read as a twin; the validator's full
 sweep given the same list plus the original; the event line (one per run, what the caller
 says and nothing else, never on a dry run, a broken log, the tracer reading it into a
-trace). Last run: 79 tests,
+trace, the memory build recording the new claims under the session). Last run: 80 tests,
 all passing, none skipped, on Windows 11 with Python 3.14, git 2.53,
 svn 1.14 and Windows PowerShell 5.1. Not run: Python 3.8 itself (the code keeps to its
 standard library), PowerShell 7, Linux and macOS.

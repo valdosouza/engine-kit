@@ -12,6 +12,13 @@
 //                [--out <folder>] [--report <file.md>] [--auth <file>] [--case <id>]
 //                [--browser chromium|firefox|webkit] [--headed] [--timeout <ms>]
 //                [--allow-host <host>] [--var NAME=VALUE]
+//                [--events <file>] [--session <id>] [--project <key>] [--item <id>]
+//
+// --events names the case's event log: a run that reached its cases appends one
+// `browser.verified` line - the verdict counts and the seconds, never a value read from a
+// page - through the kit's runtime/events/events.py. It needs Python 3.8+ on the PATH;
+// without it, or when the log cannot be written, one line says so and the run's result
+// and exit code stand.
 //
 // Login is a human step: --login opens a visible browser, the PERSON logs in, the runner
 // waits for the login-ready selector and saves the session (storage state) to a local
@@ -24,6 +31,7 @@
 //
 // Spec format: skills/browser-verification/references/spec-format.md
 
+import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -45,7 +53,8 @@ const USAGE = [
   '  node run.mjs --spec <spec.json> (--base <url> | --serve <folder>) [--ready <selector>]',
   '               [--out <folder>] [--report <file.md>] [--auth <file>] [--case <id>]',
   '               [--browser chromium|firefox|webkit] [--headed] [--timeout <ms>]',
-  '               [--allow-host <host>] [--var NAME=VALUE]'
+  '               [--allow-host <host>] [--var NAME=VALUE]',
+  '               [--events <file>] [--session <id>] [--project <key>] [--item <id>]'
 ].join('\n')
 
 // ---------- spec vocabulary ----------
@@ -142,7 +151,7 @@ function checkBase(base, allowHosts) {
 function parseArgs(argv) {
   const o = { vars: {}, allowHosts: [] }
   const takesValue = new Set(['--spec', '--base', '--serve', '--ready', '--out', '--report', '--auth', '--case',
-    '--browser', '--timeout', '--allow-host', '--var'])
+    '--browser', '--timeout', '--allow-host', '--var', '--events', '--session', '--project', '--item'])
   const flags = new Set(['--dry-run', '--login', '--headed', '--help', '-h'])
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -622,6 +631,29 @@ async function login(spec, o) {
   }
 }
 
+// ---------- the event log (T146) ----------
+// One `browser.verified` line per run that reached its cases. The writer is the kit's Python tool, so
+// that what the log refuses (content, an unknown type, a place inside the kit) lives in one place.
+function recordEvent(o, summary, exitCode, seconds, engineName) {
+  if (!o.events) return
+  const notRecorded = (why) => console.error('events: browser.verified not recorded - ' + why)
+  const writer = join(KIT_ROOT, 'runtime', 'events', 'events.py')
+  if (!existsSync(writer)) return notRecorded(writer + ' is not beside this runner')
+  const args = ['-I', writer, 'emit', resolve(o.events), 'browser.verified', '--tool', 'browser',
+    '--data', 'cases=' + (summary.PASS + summary.FAIL + summary.BLOCKED + summary.MANUAL),
+    '--data', 'passed=' + summary.PASS, '--data', 'failed=' + summary.FAIL, '--data', 'blocked=' + summary.BLOCKED,
+    '--data', 'manual=' + summary.MANUAL, '--data', 'seconds=' + seconds, '--data', 'exit=' + exitCode,
+    '--text', 'engine=' + engineName]
+  for (const k of ['session', 'project', 'item']) if (o[k]) args.push('--' + k, o[k])
+  for (const [exe, pre] of [['python3', []], ['python', []], ['py', ['-3']]]) {
+    const r = spawnSync(exe, [...pre, ...args], { encoding: 'utf8', windowsHide: true })
+    if (r.error || r.status === 9009) continue   // not on the PATH, or a launcher stub with no Python behind it
+    if (r.status !== 0) notRecorded(firstLine(r.stdout) || firstLine(r.stderr) || 'exit ' + r.status)
+    return
+  }
+  notRecorded('no Python on the PATH (python3, python, py -3)')
+}
+
 async function run(spec, specPath, o) {
   const { errors, warnings } = validateSpec(spec)
   if (errors.length) {
@@ -706,6 +738,7 @@ async function run(spec, specPath, o) {
     writeFileSync(mdPath, markdownReport(report))
   }
   console.log(JSON.stringify({ summary, exitCode, report: jsonPath, markdown: mdPath }))
+  recordEvent(o, summary, exitCode, Math.round((Date.now() - started.getTime()) / 1000), engine.name)
   return exitCode
 }
 

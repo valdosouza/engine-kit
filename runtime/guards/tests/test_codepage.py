@@ -4,8 +4,10 @@ dictionary technique."""
 
 import contextlib
 import io
+import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -169,6 +171,80 @@ class Repair(Case):
         code, out = run(['repair', damaged, '--from', intact])
         self.assertEqual(code, 1, out)
         self.assertIn('take an older one', out)
+
+
+class Events(Case):
+    """--events: a scan that finds damage and a refusal append `guard.fired`, a repair `encoding.repaired` -
+    which act, why, how many; never a path or a text - and the answer and the exit code stay as they were."""
+
+    def setUp(self):
+        super().setUp()
+        self.log = os.path.join(self.tmp, '_EVAL', 'events.jsonl')
+        self.where = ['--events', self.log, '--session', 's1', '--project', 'acme-legacy']
+
+    def events(self):
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log, 'rb') as f:
+            return [json.loads(x) for x in f.read().decode('ascii').splitlines()]
+
+    def test_a_scan_records_only_when_it_finds_damage(self):
+        self.put('src/ok.src', LEGACY.encode('cp1252'))
+        self.assertEqual(run(['scan', os.path.join(self.tmp, 'src')] + self.where)[0], 0)
+        self.assertEqual(self.events(), [])
+        self.put('src/bad.src', 'gar\ufffd\ufffdn\n'.encode('utf-8'))
+        self.assertEqual(run(['scan', os.path.join(self.tmp, 'src')] + self.where)[0], 1)
+        (event,) = self.events()
+        self.assertEqual((event['type'], event['tool'], event['session'], event['project']),
+                         ('guard.fired', 'codepage', 's1', 'acme-legacy'))
+        self.assertEqual(event['data'], {'guard': 'codepage', 'on': 'scan', 'stopped': False, 'findings': 1, 'files': 2})
+
+    def test_a_refusal_is_recorded_with_its_reason_and_a_clean_replace_is_not(self):
+        path = self.put('l.src', LEGACY.encode('cp1252'))
+        self.assertEqual(run(['replace', path, '--old', 'begin', '--new', 'start'] + self.where)[0], 0)
+        self.assertEqual(self.events(), [])
+        for argv, why in ((['replace', path, '--old', 'nowhere', '--new', 'x'], 'count'),
+                          (['replace', path, '--old', 'start', '--new', '\u4e2d'], 'not-in-encoding'),
+                          (['replace', self.put('a.src', b'x begin\n'), '--old', 'begin', '--new', 'd\u00edbut'], 'ascii-file'),
+                          (['replace', self.put('f.bin', b'\xff\x0a\x00\x01'), '--old', 'a', '--new', 'b'], 'not-text'),
+                          (['replace', self.put('d.src', 'x\ufffd begin\n'.encode('utf-8')), '--old', 'begin', '--new', 'b'],
+                           'damaged')):
+            code, out = run(argv + self.where)
+            self.assertEqual(code, 1, out)
+            self.assertIn('REFUSED: ', out)
+            self.assertEqual(self.events()[-1]['data'], {'guard': 'codepage', 'on': 'replace', 'stopped': True, 'why': why})
+        with open(self.log, encoding='ascii') as f:
+            text = f.read()
+        self.assertNotIn(os.path.basename(path), text)                   # no path, no text of the edit
+        self.assertNotIn('begin', text)
+
+    def test_a_repair_records_what_came_back_and_what_was_left(self):
+        intact = self.put('intact.src', LEGACY.encode('cp1252'))
+        damaged = self.put('damaged.src', LEGACY.replace('fa\u00e7\u00e3de', 'fa\ufffd\ufffdde').encode('utf-8'))
+        code, out = run(['repair', damaged, '--from', intact] + self.where)
+        self.assertEqual(code, 0, out)
+        (event,) = self.events()
+        self.assertEqual((event['type'], event['data']), ('encoding.repaired', {'repaired': 1, 'left': 0, 'edits': 0,
+                                                                                'codepage': 'cp1252'}))
+        bad = self.put('bad-intact.src', 'x\ufffd\n'.encode('utf-8'))
+        self.assertEqual(run(['repair', damaged, '--from', bad] + self.where)[0], 1)
+        self.assertEqual(self.events()[-1]['data'], {'guard': 'codepage', 'on': 'repair', 'stopped': True,
+                                                     'why': 'intact-damaged'})
+
+    def test_a_log_that_cannot_be_written_changes_nothing_else(self):
+        blocked = self.put('a-file', b'x')
+        path = self.put('l.src', LEGACY.encode('cp1252'))
+        code, out = run(['replace', path, '--old', 'nowhere', '--new', 'x', '--events', os.path.join(blocked, 'e.jsonl')])
+        self.assertEqual(code, 1, out)
+        self.assertIn('REFUSED: the text to replace occurs 0 time(s)', out)
+        self.assertIn('events: guard.fired not recorded', out)
+
+    def test_isolated_mode(self):
+        self.put('src/bad.src', 'gar\ufffd\ufffdn\n'.encode('utf-8'))
+        r = subprocess.run([sys.executable, '-I', os.path.join(TOOL, 'codepage.py'), 'scan', os.path.join(self.tmp, 'src')]
+                           + self.where, capture_output=True, text=True, cwd=self.tmp)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual(len(self.events()), 1)
 
 
 if __name__ == '__main__':

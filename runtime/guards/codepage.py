@@ -14,6 +14,7 @@ Usage:
   python codepage.py replace <file> (--old TEXT | --old-file F) (--new TEXT | --new-file F)
                              [--codepage cp1252] [--count N] [--ascii-as legacy|utf-8]
   python codepage.py repair  <damaged> --from <intact copy> [--codepage cp1252] [--out FILE]
+  scan, replace and repair also take [--events FILE] [--session ID] [--project KEY]
 
   detect   one line per file: ascii | utf-8 | utf-8-bom | utf-16 | binary | legacy, with its
            line endings; `legacy` = not valid UTF-8: a single-byte code page
@@ -32,6 +33,11 @@ Usage:
 Exit codes: 0 done and clean; 1 a finding (U+FFFD found, lines left unrepaired, a refused
 replace); 2 usage (a missing file, a bad option).
 
+The event log (--events, the case's file; runtime/events): a scan that finds damage and a
+refused replace or repair append `guard.fired` (which act, why, how many - never a path or
+a text); a repair appends `encoding.repaired` (lines repaired, lines left). A log that
+cannot be written costs one printed line and changes neither the answer nor the exit code.
+
 Python 3.8+, standard library only; runs under `python -I`.
 """
 
@@ -39,6 +45,8 @@ import argparse
 import os
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+EVENTS_DIR = os.path.join(os.path.dirname(HERE), 'events')
 FFFD = b'\xef\xbf\xbd'
 BOM8 = b'\xef\xbb\xbf'
 DEFAULT_CODEPAGE = 'cp1252'
@@ -47,6 +55,27 @@ DEFAULT_CODEPAGE = 'cp1252'
 def read(path):
     with open(path, 'rb') as f:
         return f.read()
+
+
+def record(args, kind, **data):
+    """One line in the case's event log, when the call names one (--events): counts and ids only."""
+    if not getattr(args, 'events', None):
+        return
+    try:
+        if EVENTS_DIR not in sys.path:
+            sys.path.insert(0, EVENTS_DIR)
+        import events as event_log
+    except ImportError as exc:
+        print('events: %s not recorded - %s' % (kind, exc))
+        return
+    event_log.try_emit(args.events, kind, session=args.session, project=args.project, tool='codepage', data=data)
+
+
+def refused(args, why, message):
+    """A refusal: the printed reason, exit 1 and, with --events, one `guard.fired` line."""
+    print('REFUSED: ' + message)
+    record(args, 'guard.fired', guard='codepage', on=args.cmd, stopped=True, why=why)
+    return 1
 
 
 def kind_of(raw):
@@ -126,6 +155,8 @@ def cmd_scan(args):
             found += 1
             print('%s: %d U+FFFD' % (path, marks))
     print('%d file(s) read, %d damaged' % (files, found))
+    if found:
+        record(args, 'guard.fired', guard='codepage', on='scan', stopped=False, findings=found, files=files)
     return 1 if found else 0
 
 
@@ -152,31 +183,27 @@ def cmd_replace(args):
     kind = kind_of(raw)
     codec = codec_of(kind, args.codepage)
     if codec is None:
-        print('REFUSED: %s is %s - not edited as text' % (args.file, kind))
-        return 1
+        return refused(args, 'not-text', '%s is %s - not edited as text' % (args.file, kind))
     if raw.count(FFFD):
-        print('REFUSED: %s already holds %d U+FFFD - repair it first' % (args.file, raw.count(FFFD)))
-        return 1
+        return refused(args, 'damaged', '%s already holds %d U+FFFD - repair it first' % (args.file, raw.count(FFFD)))
     if kind == 'ascii':
         # a pure ASCII file does not say which encoding its tree uses: non-ASCII text enters only when told
         if args.ascii_as:
             codec = args.codepage if args.ascii_as == 'legacy' else 'utf-8'
         elif any(ord(c) > 127 for c in new):
-            print('REFUSED: %s is pure ASCII and the new text is not - write it in ASCII, or say which encoding the '
-                  'tree uses with --ascii-as legacy|utf-8' % args.file)
-            return 1
+            return refused(args, 'ascii-file', '%s is pure ASCII and the new text is not - write it in ASCII, or say '
+                           'which encoding the tree uses with --ascii-as legacy|utf-8' % args.file)
     eol = b'\r\n' if endings_of(raw) in ('crlf', 'mixed') else b'\n'
     try:
         old_b = old.replace('\r\n', '\n').encode(codec).replace(b'\n', eol)
         new_b = new.replace('\r\n', '\n').encode(codec).replace(b'\n', eol)
     except (UnicodeEncodeError, LookupError) as exc:
-        print('REFUSED: the text cannot be written in %s (%s) - use characters the file\'s encoding has, or plain ASCII'
-              % (codec, exc))
-        return 1
+        return refused(args, 'not-in-encoding', 'the text cannot be written in %s (%s) - use characters the file\'s '
+                       'encoding has, or plain ASCII' % (codec, exc))
     seen = raw.count(old_b)
     if seen != args.count:
-        print('REFUSED: the text to replace occurs %d time(s) in %s, expected %d' % (seen, args.file, args.count))
-        return 1
+        return refused(args, 'count', 'the text to replace occurs %d time(s) in %s, expected %d'
+                       % (seen, args.file, args.count))
     out = raw.replace(old_b, new_b)
     with open(args.file, 'wb') as f:
         f.write(out)
@@ -185,6 +212,8 @@ def cmd_replace(args):
     ok = out.count(FFFD) == 0 and not flipped
     print('%s: %d replacement(s) in %s (%s), %d -> %d bytes, %s'
           % (args.file, seen, codec, kind, len(raw), len(out), 'clean' if ok else 'CHECK THE FILE: it reads as %s now' % after))
+    if not ok:
+        record(args, 'guard.fired', guard='codepage', on='replace', stopped=False, why='reads-otherwise')
     return 0 if ok else 1
 
 
@@ -200,8 +229,8 @@ def cmd_repair(args):
             return 2
     intact_raw, damaged_raw = read(args.intact), read(args.damaged)
     if intact_raw.count(FFFD):
-        print('REFUSED: the intact copy %s holds %d U+FFFD itself - take an older one' % (args.intact, intact_raw.count(FFFD)))
-        return 1
+        return refused(args, 'intact-damaged', 'the intact copy %s holds %d U+FFFD itself - take an older one'
+                       % (args.intact, intact_raw.count(FFFD)))
     try:
         intact = intact_raw.decode(args.codepage if kind_of(intact_raw) in ('legacy', 'ascii') else 'utf-8-sig')
         damaged = damaged_raw.decode('utf-8-sig')
@@ -227,9 +256,8 @@ def cmd_repair(args):
     try:
         data = eol.join(out).encode(codec, errors='strict' if not left else 'replace')
     except UnicodeEncodeError as exc:
-        print('REFUSED: a line that is not damaged cannot be written in %s (%s): write it with characters the code '
-              'page has' % (codec, exc))
-        return 1
+        return refused(args, 'not-in-encoding', 'a line that is not damaged cannot be written in %s (%s): write it '
+                       'with characters the code page has' % (codec, exc))
     with open(target, 'wb') as f:
         f.write((BOM8 if intact_raw.startswith(BOM8) else b'') + data)
     edits = sum(1 for a, b in zip(intact.replace('\r\n', '\n').split('\n'), out) if skeleton(a) != skeleton(b))
@@ -238,6 +266,7 @@ def cmd_repair(args):
         print('  line %d: %s - repair it by hand, from the words the file uses, and ask when in doubt' % (n, why))
     print('safety read: %d line(s) differ from the intact copy beyond the accents (and %+d line(s) in length) - they '
           'must be exactly the edits made since that copy' % (edits, len(out) - len(intact.replace('\r\n', '\n').split('\n'))))
+    record(args, 'encoding.repaired', repaired=repaired, left=len(left), edits=edits, codepage=codec)
     return 1 if left else 0
 
 
@@ -269,6 +298,11 @@ def main(argv=None):
     p.add_argument('--from', dest='intact', required=True, help='an intact copy: an editor backup or a VCS export, as bytes')
     p.add_argument('--codepage', default=DEFAULT_CODEPAGE)
     p.add_argument('--out', help='where to write (default: <damaged>.repaired)')
+    for name in ('scan', 'replace', 'repair'):
+        p = sub.choices[name]
+        p.add_argument('--events', help='the case\'s event log: a finding, a refusal or a repair appends one line')
+        p.add_argument('--session', help='the session that runs the tool, for that line')
+        p.add_argument('--project', help='the project the files belong to, for that line')
     args = ap.parse_args(argv)
     if args.cmd is None:
         ap.print_usage()

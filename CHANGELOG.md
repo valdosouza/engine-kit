@@ -71,14 +71,31 @@ Newest first. Every entry: what changed, why, and where the evidence came from
     over several task kinds - and the trace design lists each choice as a proposal. 22
     new tests (64 in `runtime/events`): the design's example trace scores 0.66 and its
     worked example gives the four verdicts it describes.
+  - **The last three writers**: every type the writer knows now has its tool.
+    `runtime/browser/run.mjs --events` appends `browser.verified` (the verdict counts
+    and the seconds) for a run that reached its cases. The guards' `hook.ps1`, with a
+    new `events` section in `guards.json` (`file`, `project`; shipped off in the
+    template), appends `guard.fired` for each guard that answered - which guard, at an
+    edit or a commit, how many findings, whether the harness asked; `codepage.py
+    --events` appends it for a scan that finds damage and for a refusal, and
+    `encoding.repaired` for a repair. `memory_index.py build --events` appends
+    `claim.recorded` for each claim of an episodic log that the build before had not
+    seen (its type, agent, status and confidence - never its text), by a state file
+    beside the log; the close script passes it its log and its session. The tracer now
+    reads a session's `corrections` from those lines, so H has a source. The Node runner
+    and the PowerShell hook write through the Python writer, like the build. New tests:
+    10 for the claims, 5 for `codepage.py`, 2 for the hook, 4 for the browser runner
+    (new `runtime/browser/tests`, with a stand-in for Playwright that opens no
+    browser), 1 in `runtime/close`.
   - **Honest labels**: built and tested, never kept by a case, hence `design` - for the
-    log, the tracer and the evaluator alike. The other writers (the browser run, the
-    guards, the memory index) are named and not built.
+    log, the tracer and the evaluator alike. The browser line has not been written by
+    a real browser run (Playwright is not on the machine the tests ran on).
   - Register: 146 techniques, 145 in the kit; 17 runtime groups. `evaluate-harness`,
     `portfolio-governance` and the READMEs point to it.
   - **Case files to reshape**: none. A case that wants the log passes `--events` when it
     generates its queue pages; a lock written before this version has no session id, and
-    its lines are recorded without one.
+    its lines are recorded without one. Its `guards.json` may take the new, optional
+    `events` section (`templates/guards.example.json`).
 - **The changelog's older entries move to an archive (2026-11-30)**. This file had reached
   the lint's 60 KB budget. The entries written from 2026-10-21 to 2026-10-28 and the
   releases before 0.7.0 are now in [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md), without a

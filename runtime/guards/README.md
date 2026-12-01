@@ -18,13 +18,13 @@ The same hook, from the same file, also runs the **commit door** of the testing 
 |---|---|
 | [`encoding-guard.ps1`](encoding-guard.ps1) | Three detections: (1) file is not valid UTF-8 (an ANSI / cp1252 save); (2) characters outside the project's allowed set (policy `ascii`: em dash, box lines, arrows, ellipsis...), with the ASCII stand-in to use; (3) at commit time, **charset-only lines**: changed lines that differ from the base revision only by non-ASCII characters or their ASCII stand-ins (lines are folded and compared). CLI: `-Paths f1,f2` or `-Gate [-WcRoot <dir>]`; exit 1 on a finding |
 | [`revert-guard.ps1`](revert-guard.ps1) | Lines the local change removes whose origin revision is younger than the blame window (`recentDays`): diff against the base -> blame of the base -> revision, author, date, and the ticket id when the project gives a `ticketRegex`. CLI: `-Paths` or `-Gate [-WcRoot <dir>]`; exit 1 on a finding |
-| [`hook.ps1`](hook.ps1) | Hook entry point: reads the hook JSON once, finds the project from the edited file or the commit folder (last `cd` / `Set-Location` / `git -C` before the commit verb, else the payload `cwd`), loads `.engine-kit/guards.json`, runs the enabled guards and, at commit time, the commit door, writes the hook answer. No config -> exit 0, no output. Always exits 0 |
+| [`hook.ps1`](hook.ps1) | Hook entry point: reads the hook JSON once, finds the project from the edited file or the commit folder (last `cd` / `Set-Location` / `git -C` before the commit verb, else the payload `cwd`), loads `.engine-kit/guards.json`, runs the enabled guards and, at commit time, the commit door, writes the hook answer; with an `events` section, each guard that answered leaves one line in the case's [event log](#the-event-log). No config -> exit 0, no output. Always exits 0 |
 | [`launch.sh`](launch.sh) | Cheap prefilter (POSIX sh, builtins plus one `cat`); these end here without starting PowerShell: a Bash/PowerShell command that is not a commit (the command string is read, not the rest of the payload); a commit with no folder move in its command (`cd`, `chdir`, `pushd`, `Set-Location`, `sl`, `git -C`) whose payload `cwd` is outside every opted-in project; an edit outside every opted-in project, or in one whose config names no edit guard (the commit door alone) |
 | [`guard-common.ps1`](guard-common.ps1) | Shared helpers: config lookup, the git/svn adapter (read-only), a native-process runner that keeps raw bytes, an ASCII-only JSON writer |
 | [`hooks/hooks.json`](../../hooks/hooks.json) | Plugin wiring: PostToolUse `Edit\|Write\|MultiEdit`; PreToolUse `Bash` and `PowerShell` with `if` filters `* commit*` / `* ci*`, so the harness itself skips every other command |
 | [`templates/guards.example.json`](../../templates/guards.example.json) | Documented example of `.engine-kit/guards.json` |
 | [`HARNESS-PERMISSIONS.md`](HARNESS-PERMISSIONS.md) | The "ask list": irreversible or outward operations set to `ask` in the harness permissions |
-| [`codepage.py`](codepage.py) | Not a hook: the tool of the [`encoding-safe-edit`](../../skills/encoding-safe-edit/SKILL.md) skill (T144) for sources kept in a legacy code page. `detect` (ascii, utf-8, utf-8-bom, utf-16, binary, legacy, with the line endings), `scan` (files that hold U+FFFD), `replace` (a byte-level edit in the file's own encoding; refuses a text the encoding cannot write) and `repair` (rebuilds a damaged file from an intact copy, line by line, by the lines' ASCII skeleton; never in place). Python 3.8+, standard library, runs under `python -I`; 11 tests in [`tests/test_codepage.py`](tests/test_codepage.py) |
+| [`codepage.py`](codepage.py) | Not a hook: the tool of the [`encoding-safe-edit`](../../skills/encoding-safe-edit/SKILL.md) skill (T144) for sources kept in a legacy code page. `detect` (ascii, utf-8, utf-8-bom, utf-16, binary, legacy, with the line endings), `scan` (files that hold U+FFFD), `replace` (a byte-level edit in the file's own encoding; refuses a text the encoding cannot write) and `repair` (rebuilds a damaged file from an intact copy, line by line, by the lines' ASCII skeleton; never in place); `--events` records a finding, a refusal and a repair in the case's [event log](#the-event-log). Python 3.8+, standard library, runs under `python -I`; 16 tests in [`tests/test_codepage.py`](tests/test_codepage.py) |
 | [`tests/`](tests/) | `python -m unittest discover -s tests` from this folder: `launch.sh` fed the hook JSON of commits and edits in throwaway git and svn working copies (section [Tests](#tests)) |
 
 All scripts are ASCII-only, LF, Windows PowerShell 5.1 compatible (and PowerShell 7).
@@ -56,6 +56,9 @@ Found by walking up from the edited file (or the commit folder); the first folde
 | `revert.ticketRegex` | string | `""` (none) | .NET regex on the origin commit message; group 1 (or the whole match) is printed as the ticket |
 | `commitDoor.enabled` | bool | `true` when the section is present | Runs the commit door at commit time ([below](#the-commit-door-ek14)); the template ships it `false` |
 | `commitDoor.config` | string | `.engine-kit/testing.json` | The suite's testing config ([contract](../testing/README.md#configuration---testingjson)), relative to the project root (the folder that holds `.engine-kit/`) or absolute |
+| `events.enabled` | bool | `true` when the section is present | Each guard that answers leaves one `guard.fired` line in the case's event log ([below](#the-event-log)); the template ships it `false` |
+| `events.file` | string | none | The case's event log, relative to the project root or absolute; never inside the kit |
+| `events.project` | string | none | The project's key, for the line - the same key the case's queues and its closing use, so that the tracer can join the line to a session |
 
 A config that is not valid JSON produces one `systemMessage` and no checks.
 
@@ -118,6 +121,29 @@ precommit` as its own VCS client hook (a git `pre-commit` hook, a desktop svn cl
 pre-commit hook script). The plugin hook then keeps warning ahead of it, without running
 the suite twice.
 
+## The event log
+
+Opt-in, like everything here (technique T146, **design**: built and tested, not yet kept by
+a case; the whole design is
+[the event log](../../skills/evaluate-harness/references/event-log.md)). The lines hold
+counts and one-word reasons - never a file's path, a line of code or a character found.
+
+| Who | When | Line | Data |
+|---|---|---|---|
+| `hook.ps1`, with an `events` section in `guards.json` | each guard that answered, at an edit or a commit | `guard.fired` | `guard` (`encoding`, `revert`, `commit-door`), `on` (`edit`, `commit`), `findings` (lines of its answer), `stopped` (`true` when `commitGate` is `ask` and the harness asked the user; the door alone never asks) |
+| `codepage.py scan --events <file>` | the scan found damaged files | `guard.fired` | `guard` `codepage`, `on` `scan`, `findings` (damaged files), `files` (files read) |
+| `codepage.py replace` / `repair`, with `--events` | a refusal | `guard.fired` | `guard` `codepage`, `on`, `stopped` `true`, `why`: `count`, `not-in-encoding`, `ascii-file`, `not-text`, `damaged`, `intact-damaged` |
+| `codepage.py repair --events <file>` | every repair | `encoding.repaired` | `repaired`, `left`, `edits` (the safety read), `codepage` |
+
+- A guard that says nothing records nothing; a clean replace records nothing.
+- The hook writes through the kit's `runtime/events/events.py`, one Python start per guard
+  that answered - never on a silent edit. No Python 3.8+, or a log that cannot be written:
+  one line in the debug trace (`ENGINEKIT_GUARDS_DEBUG=1`), and the hook's answer is what
+  it would have been.
+- The hook does not know the session: its lines carry `events.project`, and the tracer
+  joins them to a session by project and day. `codepage.py` takes `--session` and
+  `--project`.
+
 ## VCS adapter
 
 Detection walks up from the path for `.git` / `.svn` (nearest wins; the commit command
@@ -143,7 +169,9 @@ working copies, with the testing tools' fake suite: the door opted in (git, svn 
 and `ci`, the PowerShell tool, a `cd` into the project), a block testing config (warn-only,
 suite not run), a missing or invalid testing config, a disabled door, not opted in, a
 non-commit command, an edit in a door-only project, Python hidden from PATH; and the two
-guards at edit and commit, with `commitGate` `warn` and `ask`. `ENGINEKIT_GUARDS_DEBUG=1`
+guards at edit and commit, with `commitGate` `warn` and `ask`; the event log (one line per
+guard that answered, none for a silent one, the same answer when the log cannot be
+written). `ENGINEKIT_GUARDS_DEBUG=1`
 makes `hook.ps1` trace on stderr, so an empty stderr proves that PowerShell never started.
 Needs `sh`, PowerShell and git; the svn case needs `svn` and `svnadmin` and is skipped
 without them.

@@ -20,6 +20,13 @@
 #                                 too, always warn-only (EK#14): its warnings join the
 #                                 answer; it never asks, never denies, never runs the
 #                                 suite; no Python 3.8+ -> one "not run here" line.
+#   with an "events" section    -> each guard that answered appends one `guard.fired` line
+#                                 to the case's event log ("file", relative to the project
+#                                 folder; "project", its key), through the kit's
+#                                 runtime/events/events.py: which guard, at an edit or a
+#                                 commit, how many findings, whether the harness asked.
+#                                 Counts only. No Python 3.8+, or a log that cannot be
+#                                 written: one line in the debug trace, the same answer.
 #
 # Commit folder: the last `cd` / `Set-Location` / `pushd` / `git -C` before the commit
 # verb in the command, else the payload "cwd", else the current folder.
@@ -170,6 +177,39 @@ function Invoke-CommitDoor($Door, [string]$CfgPath) {
     }
 }
 
+# ---------------------------------------------------------------- the event log (T146)
+
+function Write-GuardEvents($Events, [string]$CfgPath, $Blocks, [string]$Mode, [bool]$Asked) {
+    # One `guard.fired` line per guard that answered. The writer is events.py, which refuses
+    # content and a place inside the kit; nothing here can change the hook's answer.
+    $file = [string](Get-Cfg $Events 'file' '')
+    if (-not $file) { Dbg 'events: the "events" section has no "file"'; return }
+    $root = Split-Path -Parent (Split-Path -Parent $CfgPath)
+    if (-not [System.IO.Path]::IsPathRooted($file)) { $file = Join-Path $root $file }
+    $file = [System.IO.Path]::GetFullPath($file)
+    $eventsPy = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../events/events.py'))
+    if (-not (Test-Path -LiteralPath $eventsPy -PathType Leaf)) { Dbg "events: $eventsPy is missing"; return }
+    $project = [string](Get-Cfg $Events 'project' '')
+    $pythons = Get-PythonCandidates
+    foreach ($b in $Blocks) {
+        if (-not $b.Name) { continue }
+        $stopped = 'false'
+        if ($Asked -and $b.Name -ne 'commit-door') { $stopped = 'true' }
+        $emit = @('-I', $eventsPy, 'emit', $file, 'guard.fired', '--tool', 'hook', '--text', "guard=$($b.Name)",
+                  '--text', "on=$Mode", '--data', "findings=$([int]$b.Count)", '--data', "stopped=$stopped")
+        if ($project) { $emit += @('--project', $project) }
+        $done = $false
+        foreach ($py in $pythons) {
+            $r = Invoke-Native $py.Exe (@($py.Pre) + $emit) $root
+            if (@(-1, 9009) -contains $r.ExitCode) { continue }
+            Dbg "events: guard.fired $($b.Name) exit=$($r.ExitCode) $(($r.Text + ' ' + $r.Error).Trim())"
+            $done = $true
+            break
+        }
+        if (-not $done) { Dbg 'events: guard.fired not recorded - no Python on PATH (python3, python, py -3)' }
+    }
+}
+
 try {
     $raw = Read-StdinUtf8
     if (-not $raw) { exit 0 }
@@ -207,6 +247,7 @@ try {
     $enc = Get-GuardSection $cfg 'encoding'
     $rev = Get-GuardSection $cfg 'revert'
     $door = Get-GuardSection $cfg 'commitDoor'
+    $eventLog = Get-GuardSection $cfg 'events'
     $commitGate = ([string](Get-Cfg $cfg 'commitGate' 'warn')).ToLowerInvariant()
     if ($commitGate -ne 'ask') { $commitGate = 'warn' }
     Dbg "config=$cfgPath encoding=$([bool]$enc) revert=$([bool]$rev) commitDoor=$([bool]$door) commitGate=$commitGate"
@@ -220,6 +261,8 @@ try {
         else { $a = @(& $encScript -Gate -WcRoot $commit.Dir -Vcs $commit.Vcs -Config $cfgPath -PassThru) }
         if ($a.Count -gt 0) {
             $blocks += @{
+                Name   = 'encoding'
+                Count  = $a.Count
                 Head   = 'ENCODING-GUARD: charset problem in source (project policy in .engine-kit/guards.json).'
                 Lines  = Limit-Lines $a 'encoding-guard.ps1 -Gate'
                 Advice = ("Fix the characters listed, before anything else: ASCII stand-ins in code and comments " +
@@ -235,6 +278,8 @@ try {
         else { $a = @(& $revScript -Gate -WcRoot $commit.Dir -Vcs $commit.Vcs -Config $cfgPath -PassThru) }
         if ($a.Count -gt 0) {
             $blocks += @{
+                Name   = 'revert'
+                Count  = $a.Count
                 Head   = 'REVERT-GUARD: the change removes recently committed code - confirm the intention before proceeding.'
                 Lines  = Limit-Lines $a 'revert-guard.ps1 -Gate'
                 Advice = ("If the removal is NOT intentional, restore the code (git show <rev> / svn diff -c <rev> shows what " +
@@ -243,9 +288,17 @@ try {
         }
     }
     $guardBlocks = $blocks.Count
-    if ($mode -eq 'commit' -and $door) { $blocks += @(Invoke-CommitDoor $door $cfgPath) }
+    if ($mode -eq 'commit' -and $door) {
+        foreach ($b in @(Invoke-CommitDoor $door $cfgPath)) {
+            if ($b) { $b.Name = 'commit-door'; $b.Count = @($b.Lines).Count; $blocks += $b }
+        }
+    }
     Dbg "blocks=$($blocks.Count) (guards $guardBlocks)"
     if ($blocks.Count -eq 0) { exit 0 }
+    if ($eventLog) {
+        try { Write-GuardEvents $eventLog $cfgPath $blocks $mode ($mode -eq 'commit' -and $commitGate -eq 'ask' -and $guardBlocks -gt 0) }
+        catch { Dbg "events: $($_.Exception.Message)" }
+    }
 
     # ------------------------------------------------------------ hook output
     $msg = (@($blocks | ForEach-Object {

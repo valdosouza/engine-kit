@@ -13,6 +13,7 @@ root; a multi-project base keeps one SUBJECT/ per project folder.
 
 Commands:
   build  python memory_index.py build --db <file> [--root <kb-root>] [--projects <file>]
+         [--events <file>] [--session <id>]
   query  python memory_index.py query --db <file> [--entity X] [--ticket N] [--subject S]
          [--project KEY] [--text "free text"] [--status fact] [--min-confidence 0.8]
          [--claim-type correction] [--unconsolidated] [--cards-only]
@@ -38,6 +39,15 @@ collision; finding when absent) and `agent:` (the agent or skill it is about).
 Query results list live cards first (the quotable tier), then superseded cards, then
 logs.
 
+The event log (--events, the case's file; runtime/events): a build appends one
+`claim.recorded` line per claim of an episodic log that the build before had not seen -
+its type, the agent or skill it is about, its status and confidence, never its text. A
+claim is known by its log and its place in it: a state file beside the event log
+(claims-state.json) keeps how many claims each log had. The first build with --events
+only writes that state: the claims already there did not happen today. A line takes the
+`session:` of its log's front matter, else --session (the session whose closing ran the
+build). A log that cannot be written never fails the build.
+
 Python 3.8+, standard library only.
 """
 
@@ -57,6 +67,10 @@ KIND_DIRS = {'MEMORY': 'log', 'KNOWLEDGE': 'card'}
 DOC_DIR_RE = re.compile(r'^(?:(.*)[\\/])?SUBJECT[\\/]([^\\/]+)[\\/](MEMORY|KNOWLEDGE)$')
 SKIP_DIRS = {'.git', '.svn', '.hg', 'node_modules', '__pycache__', '.obsidian', '.trash'}
 KIT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EVENTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'events')
+CLAIMS_STATE = 'claims-state.json'
+CLAIMS_LOCK = 'claims-state.lock'
+LOCK_STALE_SECONDS = 60
 
 
 # ---------------- front matter parsing ----------------
@@ -262,6 +276,7 @@ def scan(root, projects):
                 'project': declared or derived,
                 'project_declared': 1 if declared else 0,
                 'project_mismatch': 1 if (projects and declared and derived and declared != derived) else 0,
+                'session': _text(fm.get('session')),
             })
             docs.append(doc)
     return docs
@@ -304,6 +319,85 @@ def resolve_supersession(docs):
         if links or d['marked']:
             d['superseded_by'] = ','.join(ids) or '(marked)'
     return notes
+
+
+# ---------------- the event log ----------------
+
+def _take_lock(path):
+    """True when this build holds the claims lock; a lock older than a minute is a build that died."""
+    for _ in range(2):
+        try:
+            os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            return True
+        except FileExistsError:
+            try:
+                if datetime.now().timestamp() - os.path.getmtime(path) < LOCK_STALE_SECONDS:
+                    return False
+                os.remove(path)
+            except OSError:
+                return False
+        except OSError:
+            return False
+    return False
+
+
+def record_claims(docs, events_path, session=None):
+    """One `claim.recorded` line per claim of an episodic log that the build before had not seen. Returns
+    (lines written, a note to print). Counts and ids only; it never raises."""
+    import json
+    try:
+        if EVENTS_DIR not in sys.path:
+            sys.path.insert(0, EVENTS_DIR)
+        import events as event_log
+    except ImportError as exc:
+        return 0, 'events: claim.recorded not recorded - %s' % exc
+    folder = os.path.dirname(os.path.abspath(events_path))
+    state_path, lock = os.path.join(folder, CLAIMS_STATE), os.path.join(folder, CLAIMS_LOCK)
+    if _inside(events_path, KIT_ROOT):
+        return 0, 'events: claim.recorded not recorded - the event log is a file of the case: never inside the kit'
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError as exc:
+        return 0, 'events: claim.recorded not recorded - %s' % exc
+    if not _take_lock(lock):
+        return 0, 'events: another build is comparing the claims - nothing recorded by this one'
+    try:
+        seen = None
+        if os.path.isfile(state_path):
+            try:
+                with open(state_path, encoding='utf-8') as handle:
+                    seen = json.load(handle).get('logs')
+            except (OSError, ValueError, AttributeError):
+                seen = None
+        logs = [d for d in docs if d['kind'] == 'log']
+        written = 0
+        if isinstance(seen, dict):
+            for d in logs:
+                tickets = d.get('tickets') or []
+                for c in d['claims'][int(seen.get(d['path']) or 0):]:
+                    data = {'type': c.get('type') or 'finding', 'agent': (c.get('agent') or '')[:80] or None,
+                            'status': (c.get('status') or '')[:80] or None, 'confidence': c.get('confidence'),
+                            'consolidated': bool(d['consolidated'])}
+                    if event_log.try_emit(events_path, 'claim.recorded', session=d.get('session') or session,
+                                          project=d.get('project') or None, tool='memory_index', data=data,
+                                          item=str(tickets[0]) if len(tickets) == 1 else None, source=d['path']):
+                        written += 1
+        state = {'state': 1, 'logs': dict((d['path'], len(d['claims'])) for d in logs)}
+        try:
+            with open(state_path + '.tmp', 'w', encoding='utf-8', newline='') as handle:
+                json.dump(state, handle, ensure_ascii=True, sort_keys=True)
+            os.replace(state_path + '.tmp', state_path)
+        except OSError as exc:
+            return written, 'events: the claims state was not written - %s' % exc
+        if not isinstance(seen, dict):
+            return 0, ('events: first measure of the claims - %d claim(s) in %d log(s) noted, none recorded'
+                       % (sum(state['logs'].values()), len(logs)))
+        return written, 'events: %d claim.recorded line(s)' % written
+    finally:
+        try:
+            os.remove(lock)
+        except OSError:
+            pass
 
 
 # ---------------- build ----------------
@@ -392,6 +486,8 @@ def cmd_build(args):
     for note in supersession_notes:
         print("    - " + note)
     con.close()
+    if args.events:
+        print("  " + record_claims(docs, args.events, args.session)[1])
     return 0
 
 
@@ -584,6 +680,9 @@ def main(argv=None):
                    help='knowledge base root (default: $KB_ROOT; never stored in the index)')
     b.add_argument('--db', required=True, help='index file to (re)create, outside the kit folder')
     b.add_argument('--projects', help="optional projects table ('| `KEY` | ... | `relative/path` |' rows)")
+    b.add_argument('--events', help="the case's event log: one `claim.recorded` line per claim the build before had "
+                                    "not seen (runtime/events)")
+    b.add_argument('--session', help='the session whose closing runs the build, for those lines')
     b.set_defaults(fn=cmd_build)
     s = sub.add_parser('stats', help='logs, cards and unconsolidated logs per project/subject')
     s.add_argument('--db', required=True)

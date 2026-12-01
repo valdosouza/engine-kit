@@ -8,7 +8,7 @@ import subprocess
 import sys
 import unittest
 
-from helpers import Scratch, git_commit_all, git_init, have, make_kb, run_json, run_text, write
+from helpers import LOG, Scratch, area, check, git_commit_all, git_init, have, make_kb, run_json, run_text, write
 
 SKIP_GIT = 'git is not on PATH: the close script is not exercised on this machine'
 
@@ -94,6 +94,28 @@ class Events(Scratch):
         ran = dict((c['name'], c['status'] == 'ok') for c in r['checks'] if c['status'] in ('ok', 'findings'))
         self.assertTrue(ran)
         self.assertEqual(trace['checks'], ran)                           # a check that did not run is left out
+
+    def test_the_memory_build_records_the_new_claims_under_the_session(self):
+        db = self.path('runtime-area', 'memory-index.db')
+        cfg = self.config({'level': 3, 'events': self.log, 'checks': {'memory': {'db': db}}})
+        write(area(self.kb, 'MEMORY', '2026-10-01-session.md'), LOG % 1)
+        run_json(['--root', self.kb, '--config', cfg, '--only', 'memory', '--session', 's0'])
+        self.assertEqual([e['type'] for e in self.events()], ['session.closed'])   # the first build only notes
+        correction = LOG.replace('    evidence:', '    type: correction\n    agent: change-gate\n    evidence:')
+        write(area(self.kb, 'MEMORY', '2026-10-02-session.md'), correction % 2)
+        code, r = run_json(['--root', self.kb, '--config', cfg, '--only', 'memory', '--session', 's1', '--project', 'ORD'])
+        self.assertEqual(check(r, 'memory')['status'], 'ok')
+        claim, closing = self.events()[1:]
+        self.assertEqual((claim['type'], claim['session'], claim['project'], claim['tool']),
+                         ('claim.recorded', 's1', 'ORD', 'memory_index'))
+        self.assertEqual((claim['data']['type'], claim['data']['agent']), ('correction', 'change-gate'))
+        self.assertEqual((closing['type'], closing['session']), ('session.closed', 's1'))
+        tracer = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                              'events', 'trace.py')
+        p = subprocess.run([sys.executable, '-I', tracer, self.log, '--session', 's1'], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        with open(self.path('eval', 'traces.jsonl'), encoding='ascii') as fh:
+            self.assertEqual(json.loads(fh.read())['corrections'], 1)
 
     def test_an_outcome_outside_the_list_is_usage(self):
         code, out = run_text(['--root', self.kb, '--events', self.log, '--outcome', 'fine'])

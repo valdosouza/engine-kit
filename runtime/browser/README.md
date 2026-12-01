@@ -15,7 +15,8 @@ password. Node 18+, one file, no dependency of its own; Playwright is an optiona
 
 | File | What it is |
 |---|---|
-| [`run.mjs`](run.mjs) | The runner: validates a spec (`--dry-run`, no browser), captures a human login (`--login`), runs the cases, writes the JSON report and, with `--report`, a markdown report |
+| [`run.mjs`](run.mjs) | The runner: validates a spec (`--dry-run`, no browser), captures a human login (`--login`), runs the cases, writes the JSON report and, with `--report`, a markdown report; with `--events`, one line in the case's [event log](#the-event-log) |
+| [`tests/test_events.py`](tests/test_events.py) | 4 unittest tests of the event line, with a stand-in for Playwright that opens no browser and a spec of manual cases: what is exercised is the runner's path from the summary to the line, not a browser | 
 | [`package.json`](package.json) | Name, `bin`, Node engine, Playwright as an **optional peer** (`>=1.40.0`), two scripts: `check` and `example:dry-run`. No dependencies |
 | [`.gitignore`](.gitignore) | Guards a manual install here (`node_modules/`, `evidence/`, session files). The runner itself never writes in this folder |
 | [`example/acme-orders.spec.json`](example/acme-orders.spec.json) | A complete spec (fictional work item `ORD-42`): two cases on the changed behaviour, a regression control, a manual case; reload before every read-back; cleanup on every saving case |
@@ -77,6 +78,7 @@ node run.mjs --spec <spec.json> --base <url> --headed --case TC-3
 | `--headed` | Show the browser while it runs |
 | `--timeout <ms>` | Default wait for every action and wait step (default `15000`) |
 | `--allow-host <host>` | Accept one more host besides localhost (repeatable) - only a registered test host, never production |
+| `--events <file>` | The case's event log: a run that reached its cases appends one `browser.verified` line ([below](#the-event-log)). `--session <id>`, `--project <key>` and `--item <id>` name whose run it was |
 
 ### Exit codes
 
@@ -88,6 +90,23 @@ node run.mjs --spec <spec.json> --base <url> --headed --case TC-3
 | `3` | no FAIL but at least one BLOCKED - or the base URL did not load at all ("is the server up? The runner never starts it") | yes, unless the base URL did not load |
 | `4` | Playwright is not installed | no |
 | `5` | not logged in: the login-ready selector was not found after loading the base URL | no |
+
+## The event log
+
+With `--events <file>` a run that reached its cases appends one `browser.verified` line to
+the case's event log (technique T146, **design**;
+[the event log](../../skills/evaluate-harness/references/event-log.md)): `cases`, `passed`,
+`failed`, `blocked`, `manual`, `seconds`, `exit` and the `engine` - counts only, never a
+value read from a page, a case's title or a URL.
+
+- The line is written through the kit's `runtime/events/events.py`, so that what the log
+  refuses lives in one place: it needs Python 3.8+ on the PATH. Without it, or when the
+  log cannot be written, one line on stderr says so and the run's result and exit code
+  stand.
+- A dry run, a login, a base that did not load and a session that was not logged in
+  verified nothing and record nothing.
+- Verified with [`tests/test_events.py`](tests/test_events.py): Node and a stand-in for
+  Playwright, no browser. The line has not been written by a real browser run yet.
 
 ## The human login
 

@@ -110,7 +110,7 @@ have to be interpreted, and an interpretation is the agent's view by another doo
 JSON line when the fact happens - a step started, an impediment resolved, a build run -
 and the session types four more (a card read, a go, a gate pass, an answer). The tracer
 is built: `python runtime/events/trace.py <events file>` appends one trace per closed
-session and names what no line carries - today `corrections` and the tokens
+session and names what no line carries - today the tokens, and the variant unless told
 ([which field from which line](references/trace-and-score.md#the-tracer-that-is-built)).
 
 ## 2. The composite score - named components

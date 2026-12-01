@@ -4,8 +4,9 @@
 
 Companion of [the evaluate-harness skill](../SKILL.md), section 1 (technique T146).
 **Design - never run in a real case.** The writer, the three queues, the comparison of two
-measures of the trees, the close script, the suite run, the build, the four lines a
-session records and the tracer that reads the log are built and tested
+measures of the trees, the close script, the suite run, the build, the browser run, the
+guards, the memory index, the four lines a session records and the tracer that reads the
+log are built and tested
 ([`runtime/events`](../../../runtime/events/README.md)); no case has kept a log yet,
 so every type, field and number below is a proposal for the first run to confirm or
 correct.
@@ -77,7 +78,8 @@ log, and no fact is counted twice.
 
 **Built** - the comparison of two measures and the three queues of
 [`runtime/portfolio`](../../../runtime/portfolio/README.md#the-event-log), then the close
-script, the suite run and the build:
+script, the suite run and the build, then the browser run, the guards and the memory
+index:
 
 | Tool | Moment | Type | Data |
 |---|---|---|---|
@@ -99,22 +101,53 @@ script, the suite run and the build:
 | [`close.py`](../../../runtime/close/README.md) | every run that is not a dry run | `session.closed` | `checks` (each check's status), `fix`, `warn`, `exit`, `level`, `mode`, `tickets`; `outcome` and `kind` only when the caller gives them |
 | [`suite.py run`](../../../runtime/testing/README.md) | every run | `suite.ran` | `status`, `found`, `passed`, `failed`, `errors`, `skipped`, `seconds`, `commit`, `line`, `suite`, `parts`, `partial`, `timed_out`, `expect_red` |
 | [`build.ps1`](../../../runtime/build/README.md) | every build | `build.ran` | `build`, `line`, `verdict`, `errors`, `warnings`, `hints`, `risky`, `unparsed`, `silencers`, `seconds`, `exit`, `overlay` |
+| [`run.mjs`](../../../runtime/browser/README.md#the-event-log) | every run that reached its cases | `browser.verified` | `cases`, `passed`, `failed`, `blocked`, `manual`, `seconds`, `exit`, `engine` |
+| [`hook.ps1`](../../../runtime/guards/README.md#the-event-log) | each guard that answered, at an edit or a commit | `guard.fired` | `guard` (`encoding`, `revert`, `commit-door`), `on` (`edit`, `commit`), `findings`, `stopped` (the harness asked the user) |
+| [`codepage.py`](../../../runtime/guards/README.md#the-event-log) | a scan that finds damage; a refused replace or repair | `guard.fired` | `guard` (`codepage`), `on` (`scan`, `replace`, `repair`), `stopped`, `why` (a refusal's reason, one word), `findings` and `files` (a scan) |
+| | every repair | `encoding.repaired` | `repaired`, `left` (lines), `edits` (lines that differ from the intact copy beyond the accents), `codepage` |
+| [`memory_index.py build`](../../../runtime/README.md) | a claim of an episodic log that the build before had not seen | `claim.recorded` | `type` (`finding`, `correction`, `missed`, `wrong`, `collision`), `agent`, `status`, `confidence`, `consolidated` |
 
-**Designed** - the type names are fixed in the writer; the tools do not record them yet:
+Every type the writer knows now has its tool: `events.py types` lists none as designed.
 
-| Tool | Moment | Type | Data (proposal) |
-|---|---|---|---|
-| `runtime/browser` | every verification | `browser.verified` | passed, failed, blocked, manual |
-| `runtime/guards`, `codepage.py` | when one stops or repairs | `guard.fired`, `encoding.repaired` | which guard, stopped or warned; lines repaired and left |
-| `memory_index.py` | the rebuild | `claim.recorded` | the claim's type, the agent or skill it is about, its confidence |
-
-Three limits of what is built. The close script cannot know how the work ended: `outcome`
+Limits of what is built. The close script cannot know how the work ended: `outcome`
 and `kind` are what the caller passes (`--outcome`, `--kind`), and absent otherwise. The
 suite line has no "related or whole" field: a related-tests run is made with the test
 runner itself, outside this tool, so it leaves no line (proposal: the session records it
 with `emit` when the trace needs it). The build runner is PowerShell and writes its line
 through the Python writer, so that the refusals live in one place: a machine without
-Python records no `build.ran`, and one printed line says so.
+Python records no `build.ran`, and one printed line says so. The same holds for the
+browser runner (Node) and for the hook (PowerShell); the hook's line of excuse goes to
+its debug trace, because its answer to the harness is the guards' findings and nothing
+else. The hook does not know the session - the harness's own id is not the queue's - so
+its lines carry the project named in the guards' file and the tracer joins them by
+project and day. A `browser.verified` line is written only by a run that reached its
+cases: a base that did not load, or a login that was not there, verified nothing.
+
+The claims. A claim has no id, and its text never enters the log, so it is known by its
+log and its place in it: a state file beside the event log (`claims-state.json`) keeps how
+many claims each episodic log had, and a build records the ones past that count. A claim
+reworded, reordered or removed records nothing; a card records nothing (it is knowledge,
+not an event of a session). The first build with the log only writes the state. A line
+takes the `session:` its log's front matter names; else the session whose closing ran the
+build - the close script passes its log and its `--session` to the memory build - which
+is right when each session closes its own work and wrong for a log another session left
+unindexed (proposal: the log names its session). The same holds for the
+browser runner (Node) and for the hook (PowerShell); the hook's line of excuse goes to
+its debug trace, because its answer to the harness is the guards' findings and nothing
+else. The hook does not know the session - the harness's own id is not the queue's - so
+its lines carry the project named in the guards' file and the tracer joins them by
+project and day. A `browser.verified` line is written only by a run that reached its
+cases: a base that did not load, or a login that was not there, verified nothing.
+
+The claims. A claim has no id, and its text never enters the log, so it is known by its
+log and its place in it: a state file beside the event log (`claims-state.json`) keeps how
+many claims each episodic log had, and a build records the ones past that count. A claim
+reworded, reordered or removed records nothing; a card records nothing (it is knowledge,
+not an event of a session). The first build with the log only writes the state. A line
+takes the `session:` its log's front matter names; else the session whose closing ran the
+build - the close script passes its log and its `--session` to the memory build - which
+is right when each session closes its own work and wrong for a log another session left
+unindexed (proposal: the log names its session).
 
 How the comparison works: a state file beside the log (`tree-state.json`) keeps, per
 project, each step's rung and done flag, the progress lines seen and the change requests
@@ -209,10 +242,12 @@ trained on these lines does not, for a long time.
    skills carry the step.
 6. The tracer of [trace and score](trace-and-score.md), reading the log - **built**.
 
-Left, each with its own writer to build: the browser run, the guards and the memory index
-(the table of designed types above). Past the log, the evaluator that scores the traces
-is built too ([trace and score](trace-and-score.md#the-evaluator-that-is-built)); what the
-whole chain still lacks is a case that keeps the log.
+7. The browser run, the guards and the memory index - **built**; the tracer reads a
+   session's corrections from the claims.
+
+Past the log, the evaluator that scores the traces is built too
+([trace and score](trace-and-score.md#the-evaluator-that-is-built)); what the whole chain
+still lacks is a case that keeps the log.
 
 ## Open, for the owner and the first case
 

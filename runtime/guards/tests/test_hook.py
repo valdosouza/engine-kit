@@ -308,6 +308,45 @@ class Hook(unittest.TestCase):
             self.assertIn(head, msg)
         self.assertIn('a project that wants a confirmation sets "commitGate": "ask"', msg)
 
+    def test_each_guard_that_answers_leaves_one_line_in_the_event_log(self):
+        log = self.path('eval', 'events.jsonl')
+        wc = self.git_wc(guards={'commitGate': 'ask', 'encoding': {'extensions': ['.js']}, 'commitDoor': {},
+                                 'events': {'file': '../eval/events.jsonl', 'project': 'acme-web'}})
+        clean = os.path.join(wc, 'src', 'ok.js')
+        write(clean, 'var t = 1;\n')
+        self.assertSilent(self.edit(clean, wc), started=True)
+        self.assertFalse(os.path.exists(log))                            # a guard that says nothing records nothing
+        bad = os.path.join(wc, 'src', 'bad.js')
+        write(bad, 'var t = "a %s b";\n' % EM_DASH)
+        a = self.answer(self.edit(bad, wc))
+        self.assertIn('ENCODING-GUARD', a['systemMessage'])
+        run(['git', '-C', wc, 'add', '-A'])
+        write(os.path.join(wc, 'src', 'calc.py'), 'x = 11\n')
+        a = self.answer(self.commit('git commit -am fix', wc))
+        self.assertEqual(a['hookSpecificOutput']['permissionDecision'], 'ask')   # the answer is what it was
+        with open(log, 'rb') as fh:
+            raw = fh.read()
+        events = [json.loads(x) for x in raw.decode('ascii').splitlines()]
+        self.assertEqual([(e['type'], e['tool'], e['project']) for e in events], [('guard.fired', 'hook', 'acme-web')] * 3)
+        self.assertEqual([e['data'] for e in events],
+                         [{'guard': 'encoding', 'on': 'edit', 'findings': events[0]['data']['findings'], 'stopped': False},
+                          {'guard': 'encoding', 'on': 'commit', 'findings': events[1]['data']['findings'], 'stopped': True},
+                          {'guard': 'commit-door', 'on': 'commit', 'findings': events[2]['data']['findings'],
+                           'stopped': False}])
+        self.assertGreaterEqual(events[0]['data']['findings'], 1)
+        self.assertNotIn(b'bad.js', raw)                                 # counts only: no file, no line of code
+        self.assertNotIn('session', events[0])
+
+    def test_an_event_log_that_cannot_be_written_leaves_the_answer_as_it_was(self):
+        wc = self.git_wc(guards={'encoding': {'extensions': ['.js']}, 'events': {'file': 'src/calc.py/events.jsonl'}})
+        bad = os.path.join(wc, 'src', 'bad.js')
+        write(bad, 'var t = "a %s b";\n' % EM_DASH)
+        code, out, err = self.edit(bad, wc)
+        a = self.answer((code, out, err))
+        self.assertWarnOnly(a, 'PostToolUse')
+        self.assertIn('ENCODING-GUARD', a['systemMessage'])
+        self.assertIn('events: guard.fired encoding exit=', err)         # the debug trace says what happened
+
     def test_ask_answers_guard_findings_only(self):
         wc = self.git_wc(guards={'commitGate': 'ask', 'encoding': {'extensions': ['.js']}, 'commitDoor': {}})
         write(os.path.join(wc, 'src', 'calc.py'), 'x = 11\n')

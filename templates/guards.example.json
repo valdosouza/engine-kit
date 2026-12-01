@@ -29,5 +29,14 @@
     "_enabled": "true = at git/svn commit time the hook also runs the commit door of the testing tools (runtime/testing/suite.py precommit, EK#14) and adds its warnings to the answer: fix and tests in one commit, a fix without tests, a fixture without its index row, a test that reads a machine path. Shipped false: turn it on once the testing config exists. Always warn-only from the hook, even when the testing config says gate.mode block, and never runs the suite there; commitGate does not apply to it. No Python 3.8+ on the machine = one 'not run here' line.",
     "config": ".engine-kit/testing.json",
     "_config": "The suite's testing config (contract: runtime/testing/README.md), relative to the project root (the folder that holds .engine-kit/) or absolute; default .engine-kit/testing.json. Its own relative paths are relative to that file: from .engine-kit/, workingCopy is \"..\"."
+  },
+
+  "events": {
+    "enabled": false,
+    "_enabled": "true = each guard that answers (encoding, revert, the commit door) leaves one guard.fired line in the case's event log: which guard, at an edit or a commit, how many findings, whether the harness asked - counts only, never a path or a line of code (runtime/events, T146: a design, not yet kept by a case). Shipped false. Needs Python 3.8+; without it, or when the log cannot be written, the hook answers as it would have.",
+    "file": "",
+    "_file": "The case's event log, relative to the project root (the folder that holds .engine-kit/) or absolute - for example the _EVAL/events.jsonl of the case's knowledge base. Never inside the kit.",
+    "project": "",
+    "_project": "The project's key, as the case's queues and its closing name it: the tracer joins the line to a session by project and day."
   }
 }
