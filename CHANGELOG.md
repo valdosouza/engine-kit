@@ -7,6 +7,18 @@ Newest first. Every entry: what changed, why, and where the evidence came from
 
 ## [Unreleased]
 
+- **Hygiene read of the event-log entry (2026-12-01)**. The text the entry below brought
+  (57 files, about 4,450 added lines: the design, the READMEs, the code's comments and
+  messages, the tests' data) was read whole for what identifies a case beyond the
+  deny-list's words. Nothing was found: no name, path, address, machine or domain rule,
+  no sentence in another language, no number taken from a case - the examples are the
+  kit's fictional ones (`acme-api`, `ORD.E2.P3`, line `2.1`, the worked example of the
+  front). What the read did find was the kit's own: a passage of
+  `event-log.md` written twice, a proposal there that had since been built, and three
+  sentences of the entry below that later items of the same entry had overtaken - all
+  corrected. The read was done by the assistant at the owner's request: the person's
+  read that `AGENTS.md` asks for before a release is still the owner's, and the lint ran
+  with one case's deny-list.
 - **The event log (2026-12-01, T146, `design`)**. The kit measured much and learned
   nothing from it by itself: the records a trace per session is "built from" are prose.
   New technique, in module M8 beside `evaluate-harness`: the tool that measured a fact
@@ -27,8 +39,8 @@ Newest first. Every entry: what changed, why, and where the evidence came from
     trees takes the session that holds the lock on that work. 17 new tests in
     `runtime/portfolio` (157 in the folder).
   - **The design**: `skills/evaluate-harness/references/event-log.md` - the rules, the
-    line, what each tool records (built, designed, recorded by the session), the
-    questions it answers, the order of building and three points left open for the owner.
+    line, what each tool records, the four lines a session records, the questions it
+    answers, the order of building and the points left open for the owner.
   - **The closing, the suite and the build write it**: `close.py` appends `session.closed`
     (each check's status, the findings; `--outcome`, `--kind` and `--session` only when
     the caller gives them; never on a dry run); `suite.py run` appends `suite.ran` (the
@@ -52,8 +64,8 @@ Newest first. Every entry: what changed, why, and where the evidence came from
   - **The tracer reads it** (T59): new `runtime/events/trace.py` appends one line of
     `traces.jsonl` per session that has a `session.closed` line - the fields of the
     trace design that a line carries, each copied or added up, never interpreted. A
-    field no line carries is left out and named: `corrections` and the tokens always,
-    `variant` unless `--variant` says it. A line with no session id joins a session
+    field no line carries is left out and named: the tokens always, `variant` unless
+    `--variant` says it, `corrections` until the memory index writes its lines (below). A line with no session id joins a session
     only when exactly one can take it (same project, days that hold it); a closing
     with none is a session of its own; the run counts what stayed out. A second run
     writes nothing; `--redo` supersedes. 20 new tests (42 in `runtime/events`), one in
@@ -86,7 +98,7 @@ Newest first. Every entry: what changed, why, and where the evidence came from
     and the PowerShell hook write through the Python writer, like the build. New tests:
     10 for the claims, 5 for `codepage.py`, 2 for the hook, 4 for the browser runner
     (new `runtime/browser/tests`, with a stand-in for Playwright that opens no
-    browser), 1 in `runtime/close`.
+    browser), 1 in `runtime/close`; 74 in `runtime/events`.
   - **Honest labels**: built and tested, never kept by a case, hence `design` - for the
     log, the tracer and the evaluator alike. The browser line has not been written by
     a real browser run (Playwright is not on the machine the tests ran on).

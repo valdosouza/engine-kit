@@ -66,8 +66,8 @@ beside the traces and outside the kit.
 keeps it in the lock; `--check` and `--release` read it there, so every line of one session
 carries the same id without anybody passing it. Given the log, `--start` also prints the id
 (`Session: ...`), for the lines the session records itself. A fact recorded outside a queue
-takes `--session` when the session knows its id; without one the field is left out
-(proposal: the tracer then joins such lines by project, item and day).
+takes `--session` when the session knows its id; without one the field is left out, and
+the tracer joins such a line by project and day when exactly one session can take it.
 
 ## What each tool records
 
@@ -116,22 +116,6 @@ runner itself, outside this tool, so it leaves no line (proposal: the session re
 with `emit` when the trace needs it). The build runner is PowerShell and writes its line
 through the Python writer, so that the refusals live in one place: a machine without
 Python records no `build.ran`, and one printed line says so. The same holds for the
-browser runner (Node) and for the hook (PowerShell); the hook's line of excuse goes to
-its debug trace, because its answer to the harness is the guards' findings and nothing
-else. The hook does not know the session - the harness's own id is not the queue's - so
-its lines carry the project named in the guards' file and the tracer joins them by
-project and day. A `browser.verified` line is written only by a run that reached its
-cases: a base that did not load, or a login that was not there, verified nothing.
-
-The claims. A claim has no id, and its text never enters the log, so it is known by its
-log and its place in it: a state file beside the event log (`claims-state.json`) keeps how
-many claims each episodic log had, and a build records the ones past that count. A claim
-reworded, reordered or removed records nothing; a card records nothing (it is knowledge,
-not an event of a session). The first build with the log only writes the state. A line
-takes the `session:` its log's front matter names; else the session whose closing ran the
-build - the close script passes its log and its `--session` to the memory build - which
-is right when each session closes its own work and wrong for a log another session left
-unindexed (proposal: the log names its session). The same holds for the
 browser runner (Node) and for the hook (PowerShell); the hook's line of excuse goes to
 its debug trace, because its answer to the harness is the guards' findings and nothing
 else. The hook does not know the session - the harness's own id is not the queue's - so
@@ -241,7 +225,6 @@ trained on these lines does not, for a long time.
 5. The four lines a session records - **built**: the writer checks their data, the three
    skills carry the step.
 6. The tracer of [trace and score](trace-and-score.md), reading the log - **built**.
-
 7. The browser run, the guards and the memory index - **built**; the tracer reads a
    session's corrections from the claims.
 
