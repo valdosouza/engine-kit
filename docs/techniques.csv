@@ -57,7 +57,7 @@ T55,M7,"Revert guard","warn when a local change removes recently committed lines
 T56,M7,"MCP configuration per environment","the model is versioned and secret-free; the activation is local and never versioned; merge only the server list, after a backup",operating,core,in-kit,1,"runtime/adapters/merge-mcp-config.js;runtime/adapters/setup-editor.ps1;templates/mcp.model.template.json"
 T57,M7,"Environment setup agent","profiles; each step checks first and runs only what is missing; network commands are shown before they run",operating,candidate,in-kit,1,"agents/env-setup.md"
 T58,M8,"Feedback analyst","mines the logs and proposes agent edits; a human approves",design,design,in-kit,3,"agents/feedback-analyst.md"
-T59,M8,"Evaluate the harness","trace per session, composite score, Pareto front; promote or reject by data",design,design,in-kit,3,"skills/evaluate-harness;runtime/events/trace.py"
+T59,M8,"Evaluate the harness","trace per session, composite score, Pareto front; promote or reject by data",design,design,in-kit,3,"skills/evaluate-harness;runtime/events/trace.py;runtime/events/score.py"
 T60,M8,"Honesty audit","every status says operating or design; no silent upgrades",operating,core,in-kit,3,"docs/MATURITY.md"
 T61,M8,"Adoption-first merge","retire only with a counterpart; migrate by script with a dry run; never fix content during a migration",operating,core,in-kit,3,"docs/MIGRATION.md;runtime/migration"
 T62,M8,"Agent vs skill authoring guide","an agent holds judgment, a skill a fixed procedure; required sections; under 500 lines",operating,core,in-kit,3,"docs/AUTHORING.md;runtime/kit_lint.py;templates/AGENT.template.md"

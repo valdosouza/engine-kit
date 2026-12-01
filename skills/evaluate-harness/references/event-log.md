@@ -210,8 +210,9 @@ trained on these lines does not, for a long time.
 6. The tracer of [trace and score](trace-and-score.md), reading the log - **built**.
 
 Left, each with its own writer to build: the browser run, the guards and the memory index
-(the table of designed types above); and, past the log, the evaluator that scores the
-traces ([the skill](../SKILL.md), sections 2 to 4).
+(the table of designed types above). Past the log, the evaluator that scores the traces
+is built too ([trace and score](trace-and-score.md#the-evaluator-that-is-built)); what the
+whole chain still lacks is a case that keeps the log.
 
 ## Open, for the owner and the first case
 

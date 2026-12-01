@@ -5,7 +5,8 @@
 One JSON line per fact, appended by the tool that measured it when it happened: the source
 the trace per session of [`evaluate-harness`](../../skills/evaluate-harness/SKILL.md) is
 added up from, instead of prose that someone has to interpret (technique T146). **Design**:
-the writer, its callers and the tracer are built and tested; no case has kept a log yet.
+the writer, its callers, the tracer and the evaluator are built and tested; no case has kept
+a log yet.
 The whole design - every type, what each tool records and in which order the rest is built
 - is in [the event log](../../skills/evaluate-harness/references/event-log.md).
 
@@ -14,6 +15,9 @@ The whole design - every type, what each tool records and in which order the res
 | [`events.py`](events.py) | Appends one event (`emit`), checks a whole log (`check`), lists the known types and, for one type, its data (`types`); as a module, `emit()` raises on a refusal and `try_emit()` never raises | a log file of the case, a type, `--session`, `--project`, `--item`, `--tool`, `--source`, `--data key=value`, `--text key=value`, `--at` | below | T146 |
 | [`trace.py`](trace.py) | The tracer: one trace line per closed session, added up from the log and appended to the traces file beside it; names what no line carries; a second run writes nothing | the log, `--out`, `--variant`, `--session`, `--redo`, `--dry-run` | [below](#the-tracer) | T59, T146 |
 | [`tests/`](tests/test_trace.py) | 20 unittest tests of the tracer ([`test_trace.py`](tests/test_trace.py)): a whole session into one trace, what is left out and named, a session with no closing, the second run and `--redo`, a late line, `--dry-run`, `--session`; the first pass of a gate, rework, the minutes, the task, a corrected line, a wrong line; a closing with no id joined, run again, of another work item, alone; a line two sessions could take; never inside the kit, counts and pointers only, isolated mode | - | same command | - |
+| [`score.py`](score.py) | The evaluator: per trace the components G, R, H, D, E, the quality Q and the cost C; per task kind and variant the medians and spreads; per candidate the reading against the baseline's noise band and the verdict the rule proposes. Prints a report, writes nothing, decides nothing | the traces file, `--config`, `--traces`, `--json` | [below](#the-evaluator) | T59 |
+| [`score.example.json`](score.example.json) | The owner's decision the evaluator reads, to copy beside the traces as `score.json`: the weights, the minimum of sessions, the baseline's name, the cost unit, the decision's id | - | - | T59 |
+| [`tests/`](tests/test_score.py) | 22 unittest tests of the evaluator ([`test_score.py`](tests/test_score.py)): the design's example trace and its score, the cap of a HIGH finding, escapes, a field that is not there, the newest line, lines that are not a trace; the weights with and without the owner's file, a wrong configuration; the design's worked example and its four verdicts, the band under ten sessions, the components both have, none in common, one unit of cost, two task kinds, no baseline, another baseline name; the list of traces, nothing written, the tracer's own line in isolated mode | - | same command | - |
 | [`tests/`](tests/test_events.py) | 22 unittest tests of the writer: the envelope and the append, the harness line, what the log refuses, the types, never inside the kit, `try_emit`, the helpers, the four lines a session types (their data by name and kind, what a line cannot go without, the design's table held to the code), the command line, isolated mode | - | `python -m unittest discover -s runtime/events/tests -p "test_*.py"` | - |
 
 Python 3.8+, standard library only; runs under `python -I`.
@@ -116,3 +120,45 @@ the tools wrote - and a field no line carries is left out and named in the run's
   so without the option the field is left out.
 - Exit codes: `0` done; `2` usage, a log that is not there, a traces file that cannot be
   written or sits inside the kit.
+
+## The evaluator
+
+```text
+python runtime/events/score.py <kb>/_EVAL/traces.jsonl [--config FILE] [--traces] [--json]
+```
+
+```text
+weights: G=1 R=1 H=1 D=1 E=1 - from score.json (EVAL#1); minimum 5 session(s) per variant
+traces: 32, 0 with no component to score, 0 with no kind or no variant (in no comparison), 0 line(s) that are not a trace
+
+task kind: bug
+  baseline     12 session(s)  Q 0.64 (0.58 - 0.70, IQR 0.06); C tokens 180000 (150000 - 230000, IQR 30000); components: G 12
+  C-3           6 session(s)  Q 0.73 (0.69 - 0.78); C tokens 195000 (170000 - 220000); components: G 6
+  C-3 against baseline (on G; 6 and 12 session(s)): Q 0.64 -> 0.73 (+0.09), band 0.06: better; C 180000 -> 195000 (+15000 tokens), band 30000: equal
+    -> promote: the candidate dominates the baseline
+
+proposed, for the owner to decide: C-3 promote
+```
+
+It scores every trace by the formulas of
+[trace and score](../../skills/evaluate-harness/references/trace-and-score.md#the-evaluator-that-is-built),
+groups them by task kind and variant, and reads each candidate against the baseline. **It
+writes nothing and decides nothing**: the report is a proposal, and the verdict is the
+owner's numbered decision.
+
+- **The weights are fixed before the first candidate is scored**: `score.json` beside the
+  traces (or `--config`), from [`score.example.json`](score.example.json). Every report
+  prints the weights it used and where they came from - the decision's id, or "the
+  defaults" when there is no file.
+- **The score uses what is there.** A field a trace does not have gives no component; a
+  trace with none is counted and not scored; a trace with no `kind` or no `variant` is
+  scored and enters no comparison.
+- **Two variants are compared on what both have**, inside one task kind: the components
+  present in at least one trace of each, and one unit of cost for both (tokens when both
+  have them, else minutes, else no cost axis).
+- **The noise band** of an axis is the baseline's own spread on it: the interquartile
+  range from 10 sessions up, half the range below. A difference inside the band is equal.
+- **A variant under the minimum of sessions is no evidence**, whatever its numbers.
+- `--traces` lists every trace with its components, the worst first within its variant:
+  where a variant fails is what the next hypothesis needs.
+- Exit codes: `0` done; `2` usage, a file that is not there, a configuration that is wrong.

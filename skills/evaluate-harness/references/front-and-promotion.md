@@ -80,6 +80,9 @@ Reading it, with the noise bands of the baseline - 0.06 on Q, 30 on C:
 - C-3 and C-4 are both on the front. Combining them is a **new candidate** with sessions of
   its own, never an assumption.
 
+[The evaluator](trace-and-score.md#the-evaluator-that-is-built) prints this table and these
+four readings from the traces; a test holds it to them.
+
 ## The verdict record
 
 ```markdown
@@ -104,14 +107,18 @@ Reading it, with the noise bands of the baseline - 0.06 on Q, 30 on C:
    [the tracer](trace-and-score.md#the-tracer-that-is-built); sessions older than the log
    are traced by hand, from the records.
 2. **Decide** with the owner: the weights, the minimum sessions per variant, the noise
-   rule, the cost source - one numbered decision, before any candidate is scored.
+   rule, the cost source - one numbered decision, before any candidate is scored. With
+   the evaluator, that decision is the file `score.json` beside the traces, carrying the
+   decision's id.
 3. **Pick one candidate** with a hypothesis and a deadline - the clearest method change in
    the latest feedback report.
 4. **Build the evaluation set** for a replay: at least 5 past tasks of that kind with
    their input revision and accepted outcome; prepare the disposable environment.
 5. **Run** the candidate (replay first); write its traces the same way; check two by hand.
 6. **Score, draw, propose**: the components, the medians and spreads, the front, the
-   verdict by the rule - in a verdict record.
+   verdict by the rule - in a verdict record. `python runtime/events/score.py <traces
+   file>` prints the numbers the record takes; the record and the decision stay a
+   person's.
 7. **The owner decides**; a promotion goes through the normal change cycle; a rejection is
    kept with its data.
 8. **One cycle later**, recheck the live traces; then write back what was learned (which

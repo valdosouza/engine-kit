@@ -1,0 +1,8 @@
+{
+  "_note": "The owner's decision for the evaluator (runtime/events/score.py), taken BEFORE the first candidate is scored. Copy it beside the case's traces file as score.json and record the decision in the case's register; 'decision' is that decision's id, printed with every report. A weight of 0 leaves a component out. Changing a weight later is a new decision and rescores every variant.",
+  "weights": {"G": 1, "R": 1, "H": 1, "D": 1, "E": 1},
+  "minimum": 5,
+  "baseline": "baseline",
+  "cost": "auto",
+  "decision": "EVAL#1"
+}

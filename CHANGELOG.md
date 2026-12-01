@@ -59,10 +59,21 @@ Newest first. Every entry: what changed, why, and where the evidence came from
     writes nothing; `--redo` supersedes. 20 new tests (42 in `runtime/events`), one in
     `runtime/close` that reads a real closing into a trace. The trace design gains a
     section saying which field comes from which line.
+  - **The evaluator scores the traces** (T59): new `runtime/events/score.py` prints, by
+    the design's formulas, the components G, R, H, D, E, the quality Q and the cost C of
+    each trace; per task kind and variant the sessions, medians and spreads; and each
+    candidate read against the baseline's noise band, with the verdict the rule
+    proposes (promote, reject, trade-off, no evidence). It writes nothing and decides
+    nothing. The weights, the minimum of sessions, the baseline's name and the cost
+    unit come from the owner's `score.json` beside the traces (`score.example.json`),
+    and every report prints them with the decision's id. Where the design was silent
+    the code had to choose - what "both have" means, one unit of cost, a candidate
+    over several task kinds - and the trace design lists each choice as a proposal. 22
+    new tests (64 in `runtime/events`): the design's example trace scores 0.66 and its
+    worked example gives the four verdicts it describes.
   - **Honest labels**: built and tested, never kept by a case, hence `design` - for the
-    log and for the tracer alike. The other writers (the browser run, the guards, the
-    memory index) are named and not built; the evaluator that scores the traces is not
-    built either.
+    log, the tracer and the evaluator alike. The other writers (the browser run, the
+    guards, the memory index) are named and not built.
   - Register: 146 techniques, 145 in the kit; 17 runtime groups. `evaluate-harness`,
     `portfolio-governance` and the READMEs point to it.
   - **Case files to reshape**: none. A case that wants the log passes `--events` when it

@@ -118,3 +118,30 @@ either - the spread shows it.
 The **noise band** of each axis is the baseline's own spread on that axis in that task
 kind (proposal: the interquartile range, or half the range below 10 sessions). A
 difference of medians inside the band counts as equal.
+
+## The evaluator that is built
+
+[`runtime/events/score.py`](../../../runtime/events/README.md#the-evaluator) reads the
+traces file and prints the components, Q and C of each trace, the medians and spreads per
+task kind and variant, and each candidate read against the baseline with the verdict the
+rule of [the skill](../SKILL.md#3-the-pareto-front---how-to-read-it) proposes - built and
+tested, never run in a real case. It writes nothing and decides nothing. The formulas are
+the ones above; where they were silent the code had to choose, and each choice is a
+proposal the first run confirms or corrects:
+
+| Left open above | What the evaluator does |
+|---|---|
+| R is "always" present, yet the tracer leaves `rework` out when the session has no gate and no go line | no `rework`, no R: the score uses what is there |
+| Which line of a session counts | the newest trace line, and the newest late line |
+| "The components both have" | a component present in at least one trace of each variant; each trace is then scored on those of them it has, and a trace with none is left out. The report prints how many traces of a variant have each component, so that a thin one is seen |
+| "Never a mix" of cost units | tokens when both variants have them, else minutes, else no cost axis; the owner's file may fix the unit or turn the axis off |
+| "Inside the band" | a difference up to the band, the band included, is equal |
+| No cost in the traces | one axis: better Q beyond the band is "dominates", worse is "dominated" |
+| A candidate that ran on several task kinds | reject when the baseline dominates it in one; promote when it dominates in every one; else trade-off when one shows it; else no evidence |
+| A trace with no `kind` or no `variant` | scored, counted, in no comparison |
+
+The weights, the minimum of sessions, the baseline's name and the cost unit come from the
+owner's file beside the traces (`score.json`); the report prints them, with the decision's
+id, so that a weight moved after the results is seen. A test holds the evaluator to the
+example trace above (Q 0.66) and to the
+[worked example](front-and-promotion.md#a-worked-example) of the front.

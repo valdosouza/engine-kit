@@ -190,7 +190,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | Id | Technique | Rule | Maturity | Tier | Status | Wave | Where |
 |---|---|---|---|---|---|---|---|
 | T58 | Feedback analyst | mines the logs and proposes agent edits; a human approves | design | design | in kit | 3 | [`agents/feedback-analyst.md`](../agents/feedback-analyst.md) |
-| T59 | Evaluate the harness | trace per session, composite score, Pareto front; promote or reject by data | design | design | in kit | 3 | [`skills/evaluate-harness`](../skills/evaluate-harness); [`runtime/events/trace.py`](../runtime/events/trace.py) |
+| T59 | Evaluate the harness | trace per session, composite score, Pareto front; promote or reject by data | design | design | in kit | 3 | [`skills/evaluate-harness`](../skills/evaluate-harness); [`runtime/events/trace.py`](../runtime/events/trace.py); [`runtime/events/score.py`](../runtime/events/score.py) |
 | T60 | Honesty audit | every status says operating or design; no silent upgrades | operating | core | in kit | 3 | [`docs/MATURITY.md`](../docs/MATURITY.md) |
 | T61 | Adoption-first merge | retire only with a counterpart; migrate by script with a dry run; never fix content during a migration | operating | core | in kit | 3 | [`docs/MIGRATION.md`](../docs/MIGRATION.md); [`runtime/migration`](../runtime/migration) |
 | T62 | Agent vs skill authoring guide | an agent holds judgment, a skill a fixed procedure; required sections; under 500 lines | operating | core | in kit | 3 | [`docs/AUTHORING.md`](../docs/AUTHORING.md); [`runtime/kit_lint.py`](../runtime/kit_lint.py); [`templates/AGENT.template.md`](../templates/AGENT.template.md) |

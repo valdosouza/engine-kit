@@ -51,10 +51,10 @@ example, the components and their formulas) and
 [front and promotion](references/front-and-promotion.md) (reading the front, a worked
 example, the verdict record, the first run step by step); [the event log](references/event-log.md)
 (T146: the line each tool appends when a fact happens - the records a trace is added up
-from; the writers and the tracer that reads the log are built, no case has kept a log
-yet).
+from; the writers, the tracer that reads the log and the evaluator that scores the
+traces are built, no case has kept a log yet).
 **Changelog**: 2026-10-21 - first version (wave 3), a design from case zero's insight
-diary. 2026-12-01 - the event log (T146) as the trace's source, and the tracer that reads it.
+diary. 2026-12-01 - the event log (T146) as the trace's source, the tracer that reads it and the evaluator that scores the traces.
 
 ---
 
@@ -150,6 +150,13 @@ one. The **front** is the set of variants no other variant dominates. Worked exa
 | The baseline dominates the candidate in any task kind | **reject** (unless the owner decides that task kind does not matter - a numbered decision) |
 | Neither dominates: better Q for more cost, or cheaper for less Q | **trade-off** - a numbered question to the owner, with both numbers and the spread |
 | The difference sits inside the noise band, or a variant has fewer sessions than the minimum | **no evidence** - keep collecting until the candidate's deadline, then **reject by default**: the harness does not change without evidence |
+
+**The evaluator is built**: `python runtime/events/score.py <traces file>` prints, per task
+kind, each variant's sessions, medians and spreads and each candidate read against the
+baseline's noise band, with the verdict this table proposes. It writes nothing and decides
+nothing; the weights and the minimum come from the owner's `score.json` beside the traces,
+and the report names them
+([what it does where the design was silent](references/trace-and-score.md#the-evaluator-that-is-built)).
 
 ## 4. The promotion rule
 
