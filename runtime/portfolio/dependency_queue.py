@@ -37,7 +37,10 @@ party or for a later decision stays in its own tab. Without the file there is on
 The lock is <out>/panel/in-resolution/<project>__<item>.json, created exclusively, one per
 item with an impediment; it disappears at the next generation once the item has no open
 impediment. Other options: --owner WORDS (who "the owner" is in a "Resolves"), --today,
---capacity, --notes, --order, --rules, --session-words (board.py).
+--capacity, --notes, --order, --rules, --session-words (board.py). With --events FILE every
+--start, --check and --release appends one line to the case's event log (impediment.taken,
+impediment.checked, impediment.released - runtime/events); impediment.resolved itself is
+read off the tree, like every fact of the work (tree_events.py).
 
 Writes <out>/panel/dependency-queue.html. Exit codes: 0 done (OPEN, IN RESOLUTION,
 RESOLVED on --check, RELEASED, generated); 1 the dependency changed, waits for another, or
@@ -398,7 +401,9 @@ def generate(pf):
     for target in list(taken):      # an item with no open impediment: resolved, or its session closed without --release
         if target not in open_targets:
             locks.drop(target)
-            taken.pop(target)
+            rec = taken.pop(target)
+            pf.event('impediment.released', target.split(':', 1)[0], target.split(':', 1)[-1], rec.get('session'),
+                     {'resolved': True, 'pruned': True, 'minutes': qc.minutes_since(rec.get('since'))})
     tab_name = dict((t['id'], t['name']) for t in tabs)
     tab_of = dict((d['pos'], d['tab']) for d in rows)
     groups = dict((t['id'], dict((g[0], []) for g in GROUPS)) for t in tabs)
@@ -535,14 +540,23 @@ def check(pf, target, expected, must_be_open=False):
     proj, item = target.split(':', 1)
     mine = [d for d in rows if d['proj'] == proj and d['item'] == item]
     d = next((x for x in mine if x['stamp'] == expected), None)
-    generate(pf)
+    rec = locks_of(pf).get(target) or {}
+    record = not must_be_open
+    chain = set()
     if not mine:
-        print('RESOLVED: %s has no open impediment in the tree any more.' % target)
         base = {r for r, it in pf.steps.items()
                 if it['proj'] == proj and (it['id'] == qc.step_of(item) or it['id'].startswith(item + '.'))}
         chain = set(base)
         for r in base:
             chain |= pf.unlocks(r)
+        if record:                      # before the generation, which drops the lock of a resolved item
+            pf.event('impediment.checked', proj, item, rec.get('session'),
+                     {'answer': 'RESOLVED', 'days_open': qc.days_between(rec.get('opened'), pf.today),
+                      'minutes': qc.minutes_since(rec.get('since')),
+                      'ready_now': sum(1 for r in chain if pf.steps[r].get('ready') and not pf.steps[r].get('done'))})
+    generate(pf)
+    if not mine:
+        print('RESOLVED: %s has no open impediment in the tree any more.' % target)
         for r in sorted(chain)[:40]:
             it = pf.steps[r]
             if it.get('done'):
@@ -564,14 +578,20 @@ def check(pf, target, expected, must_be_open=False):
         for x in mine:
             print('  - #%d stamp %s / resolves: %s / %s' % (x['pos'], x['stamp'], x['resolves'], qc.short(x['what'], 160)))
         print('Stop and show this to the owner before going on.')
+        if record:
+            pf.event('impediment.checked', proj, item, rec.get('session'), {'answer': 'CHANGED'})
         return 1
     if d['before']:
         by_key = dict((x['key'], x) for x in rows)
         print('WAITS ANOTHER: %s is only resolved after: %s. Stop and show this to the owner.'
               % (target, ', '.join('#%d %s:%s' % (by_key[k]['pos'], k[0], k[1]) for k in d['before'])))
+        if record:
+            pf.event('impediment.checked', proj, item, rec.get('session'), {'answer': 'WAITS ANOTHER'})
         return 1
     print('OPEN: %s is still open and free, position %d, stamp %s, holding %d step(s).'
           % (target, d['pos'], d['stamp'], len(d['holds'])))
+    if record:
+        pf.event('impediment.checked', proj, item, rec.get('session'), {'answer': 'OPEN', 'holds': len(d['holds'])})
     return 0
 
 
@@ -586,19 +606,31 @@ def start(pf, target, expected, since):
     code = check(pf, target, expected, must_be_open=True)
     if code:
         return code
-    rec = {'dependency': target, 'stamp': expected, 'queue': since, 'since': qc.now_text()}
+    proj, item = target.split(':', 1)
+    d = next((x for x in build(pf)[0] if x['proj'] == proj and x['item'] == item and x['stamp'] == expected), None) or {}
+    rec = {'dependency': target, 'stamp': expected, 'queue': since, 'since': qc.now_text(),
+           'session': qc.session_id(target, 'dependency'), 'opened': d.get('since') or None}
     if not locks.take(target, rec):
         print('ALREADY IN RESOLUTION: another session marked the dependency %s just now. Do not start: show this to '
               'the owner.' % target)
         return 3
     print('IN RESOLUTION: %s marked since %s.' % (target, rec['since']))
+    pf.event('impediment.taken', proj, item, rec['session'],
+             {'stamp': expected, 'queue': since, 'position': d.get('pos'), 'kind': d.get('kind'), 'tab': d.get('tab'),
+              'days_open': qc.days_between(d.get('since'), pf.today), 'holds': len(d.get('holds') or []),
+              'critical': d.get('critical')})
     generate(pf)
     return 0
 
 
 def release(pf, target):
+    rec = locks_of(pf).get(target) or {}
     if locks_of(pf).drop(target):
         print('RELEASED: %s is no longer in resolution.' % target)
+        proj, item = target.split(':', 1)
+        still = any(d['proj'] == proj and d['item'] == item for d in build(pf)[0])
+        pf.event('impediment.released', proj, item, rec.get('session'),
+                 {'resolved': not still, 'minutes': qc.minutes_since(rec.get('since'))})
     else:
         print('nothing to release: the dependency %s was not in resolution.' % target)
     generate(pf)

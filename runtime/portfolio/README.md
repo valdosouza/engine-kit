@@ -24,7 +24,7 @@ prompt that opens a session, with a lock that keeps two sessions off the same wo
 
 | File | Job | Inputs | Example | Technique |
 |---|---|---|---|---|
-| [`check_tree.py`](check_tree.py) | Checks the format and derives the counts; a readable report or, with `--json`, everything as JSON on stdout | `<data-dir>`, `--json`, `--today`, `--capacity`, `--notes`, `--session-words` | `python runtime/portfolio/check_tree.py <governance>/data --notes <governance>/notes.md` | T117, T137 |
+| [`check_tree.py`](check_tree.py) | Checks the format and derives the counts; a readable report or, with `--json`, everything as JSON on stdout | `<data-dir>`, `--json`, `--today`, `--capacity`, `--notes`, `--session-words`, `--events` | `python runtime/portfolio/check_tree.py <governance>/data --notes <governance>/notes.md` | T117, T137 |
 | [`example/data/`](example/data/milestones.md) | A fictional portfolio: `acme-api`, `acme-web`, `orders-sync` and their milestones, plus a registered-only `_registered.md` | - | see below | - |
 | [`panel.py`](panel.py) | Runs the checker in-process and writes the day queue, the panel page, the decision views and, when asked, the sprint turn's measure | `<data-dir>`, `--out`, `--today`, `--notes`, `--usage`, `--sessions`, `--sprint`, `--sprint-start`, `--write-sprint-start`, `--capacity`, `--owner-hours`, `--minutes-per-decision`, `--owner` | see [The panel](#the-panel) | T122, T123 |
 | [`decision_view.py`](decision_view.py) | The decision view per project and its index (imported by `panel.py`; no CLI) | the checker's measure | - | T123 |
@@ -32,11 +32,12 @@ prompt that opens a session, with a lock that keeps two sessions off the same wo
 | [`exec_queue.py`](exec_queue.py) | The execution queue: the ready steps in one order, one free per project; `--start`, `--check`, `--release` | the same, plus the three actions | see [The execution queue](#the-execution-queue) | T134 |
 | [`decision_queue.py`](decision_queue.py) | The decision queue: the free decisions per project, aligned; `--start`, `--check`, `--release` | the same | see [The decision queue](#the-decision-queue) | T135 |
 | [`dependency_queue.py`](dependency_queue.py) | The dependency queue: the open impediments as a chain, one type each, in tabs; `--start`, `--check`, `--release` | the same | see [The dependency queue](#the-dependency-queue) | T136 |
+| [`tree_events.py`](tree_events.py) | What changed between two measures of the trees, as lines of the case's event log: a rung climbed, a step done, an impediment opened or resolved, a finding, a change request (no CLI: `check_tree.py --events` and the tools below call it) | - | see [The event log](#the-event-log) | T146 |
 | [`queue_common.py`](queue_common.py) | What the four share: the portfolio loaded once, the one order, the stamp, the locks, the page (no CLI) | - | - | T133-T136 |
 | [`example/data/_dependency-tabs.md`](example/data/_dependency-tabs.md) | The tabs rule of the fictional portfolio's dependency queue | - | - | T136 |
 | [`example/notes.md`](example/notes.md) | The fronts' notes of the same portfolio, for the silent-project alert | - | - | - |
 | [`example/usage.json`](example/usage.json), [`sessions.json`](example/sessions.json), [`sprint.md`](example/sprint.md), [`sprint-start.json`](example/sprint-start.json) | The panel's other inputs for the same portfolio: the plan's usage, the open sessions, the current sprint file and the turn's measure | - | - | - |
-| [`tests/`](tests/test_check_tree.py) | 79 unittest tests of the checker ([`test_check_tree.py`](tests/test_check_tree.py)): every ladder rule, decision propagation, dependencies, impeded and stopped, velocity, critical path, stock and light, silent project, every format error, the example; 26 of the panel ([`test_panel.py`](tests/test_panel.py)): the day-queue order and contents, the decision view, the sprint turn's measure, the HTML, the example; 35 of the board and the queues ([`test_queues.py`](tests/test_queues.py)): the order, one free step per project, the stamp, the locks with start, check and release, the three groups of the decision queue, the chain, the types and the tabs of the dependency queue, the impediment without an address, the panel's doors, the example | - | `python -m unittest discover -s runtime/portfolio/tests -p "test_*.py"` | - |
+| [`tests/`](tests/test_check_tree.py) | 79 unittest tests of the checker ([`test_check_tree.py`](tests/test_check_tree.py)): every ladder rule, decision propagation, dependencies, impeded and stopped, velocity, critical path, stock and light, silent project, every format error, the example; 26 of the panel ([`test_panel.py`](tests/test_panel.py)): the day-queue order and contents, the decision view, the sprint turn's measure, the HTML, the example; 43 of the board and the queues ([`test_queues.py`](tests/test_queues.py)): the order, one free step per project, the stamp, the locks with start, check and release, the three groups of the decision queue, the chain, the types and the tabs of the dependency queue, the impediment without an address, the panel's doors, the event log of the three queues, the example; 9 of the comparison of two measures ([`test_tree_events.py`](tests/test_tree_events.py)): the first measure, a rung and a step done, an impediment opened and resolved, a change request, a corrected text and an adopted project, the lock, `--json` | - | `python -m unittest discover -s runtime/portfolio/tests -p "test_*.py"` | - |
 
 ## What it reads
 
@@ -195,7 +196,7 @@ the tests generate into temporary folders.
 | `--owner-hours` | `21` | the owner's decision hours per sprint (the first case: three hours a day, every day) |
 | `--minutes-per-decision` | `15` | the owner's minutes per question or blocker, for "days unlocked per minute" and the hours a milestone needs |
 | `--owner` | `owner,release word` | comma-separated words that make an impediment's "Resolves" the owner's |
-| `--pages` | off | also write `panel/board.html` and the three queue pages, and put their doors on the panel; takes `--order`, `--rules` and `--tabs` ([shared options](#the-shared-options)) |
+| `--pages` | off | also write `panel/board.html` and the three queue pages, and put their doors on the panel; takes `--order`, `--rules`, `--tabs` and `--events` ([shared options](#the-shared-options)) |
 | `--back-link`, `--back-label` | none, `Map` | a link above the title, back to the entry page of the base |
 | `--session-words` | `session,sessions` | as in the checker |
 
@@ -322,6 +323,7 @@ open the same work twice.
 ```text
 python runtime/portfolio/<tool>.py <data-dir> --out <governance-dir> [--today YYYY-MM-DD] [--capacity N]
        [--notes FILE] [--order FILE] [--rules FILE] [--session-words WORDS] [--owner WORDS] [--tabs FILE]
+       [--events FILE]
 ```
 
 | Option | Default | Meaning |
@@ -330,6 +332,7 @@ python runtime/portfolio/<tool>.py <data-dir> --out <governance-dir> [--today YY
 | `--rules` | none | a text file with the case's own lines - the language to answer in, the skills to use, the commit rule - appended to every copied prompt |
 | `--owner` | `owner,release word` | who "the owner" is in an impediment's "Resolves" (the dependency queue's "Your decision" and "Your action") |
 | `--tabs` | `<data-dir>/_dependency-tabs.md` | the dependency queue's tabs rule; without the file, one tab |
+| `--events` | none | the case's event log, a `.jsonl` file outside the kit: every `--start`, `--check` and `--release` appends one line ([The event log](#the-event-log)); without it nothing is recorded |
 | `--today`, `--capacity`, `--notes`, `--session-words` | as in the checker | |
 
 Every tool accepts every option, so a copied command line - and a page one tool regenerates
@@ -489,6 +492,47 @@ A row goes to the tab it is pinned to; else to the first tab one of whose words 
 semicolons, whole words, case ignored) is in "What" or "Resolves"; else to the tab of the
 dependency it waits for; else to the tab without words. The rule lives in the data, not in the
 code: to move a row, pin it and generate again.
+
+### The event log
+
+With `--events <file>` the tools append to the case's event log
+([`runtime/events`](../events/README.md), T146, **design**: built and tested, not yet kept
+by a case). Two kinds of line, one writer each:
+
+**The facts of the work, read off the trees** ([`tree_events.py`](tree_events.py)). Every
+measure taken with `--events` - `check_tree.py`, the board, a queue - is compared with the
+measure before, kept in `tree-state.json` beside the log:
+
+| Difference | Event | Data |
+|---|---|---|
+| a step's rung | `step.rung_changed` | from, to, the new rung's name |
+| a step became done | `step.done` | estimate, real days, start, end, late, its impediment and finding lines |
+| a new `impediment` line | `impediment.opened` | its date, the open steps it holds, whether it has no address |
+| a new `resolved` line | `impediment.resolved` | its date, days open |
+| a new `finding` line | `finding.recorded` | its date, the rung of its step |
+| a new change request | `change_request.opened` | its id, decided or not |
+
+The first measure only writes the state, and so does a project the state has never seen. A
+progress line is recognised by its item, type, date and order - not by its text, which
+never enters the log. The comparison runs under a lock file (`tree-state.lock`): a measure
+that finds it taken records nothing and leaves the state for the next one. `check_tree.py`
+prints one line about it (on stderr with `--json`); the other tools stay silent.
+
+**The acts of a session, recorded by its queue.** A generation records nothing, except the
+release of a lock it drops.
+
+| Queue | `--start` | `--check` | `--release`, or the generation that drops the lock |
+|---|---|---|---|
+| execution | `step.started`: stamp, position, estimate, milestone, critical, steps it unlocks | `step.checked`: the answer, the new progress lines | `step.released`: done or not, minutes |
+| decision | `decision.started`: how many decisions, how many steps wait for them | `decision.checked`: decisions still free, steps of other projects linked | `decision.released`: decisions left, minutes |
+| dependency | `impediment.taken`: the next-step type, the tab, days open, steps it holds | `impediment.checked`: the answer; on `RESOLVED` also days open, minutes, steps freed | `impediment.released`: resolved or not, minutes |
+
+`--start` mints the session's id and keeps it in the lock; the other two read it there, so
+the lines of one session share it - and a fact read off the trees takes the session that
+holds the lock on that work. The copied command carries `--events`, like every other
+option. The lines hold counts and ids, never the text of a step or of an impediment, and a
+log that cannot be written costs one printed line - the queue's answer and exit code do not
+change.
 
 ### Left in the case it came from (board and queues)
 

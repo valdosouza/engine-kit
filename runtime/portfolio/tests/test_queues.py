@@ -499,6 +499,135 @@ class PanelDoors(Tools):
         self.assertIn('<div class="proj">', page)
 
 
+class Events(Tools):
+    """--events: every start, check and release appends one line to the case's event log; without it, nothing."""
+
+    def setUp(self):
+        super().setUp()
+        self.alpha = (subject('A') + stage('A.E1', 'docs/a.md')
+                      + step('A.E1.P1', [('commit', '-')], est='2')
+                      + step('A.E1.P2', [('decision recorded', '-'), ('commit', '-')], est='1')
+                      + step('A.E1.P3', [('commit', '-')], est='1', deps='A.E1.P2')
+                      + step('A.E1.P4', [('commit', '-')], est='1'))
+        self.progress = [('2026-03-10', 'A.E1.P4', 'impediment', 'the plan is not chosen', 'the owner decides the plan')]
+        self.add('alpha', self.alpha, progress=self.progress)
+        self.write('milestones.md', milestones(milestone('M1', ['alpha:A.E1'], deadline='2026-04-10')))
+        self.log = os.path.join(self.tmp, '_EVAL', 'events.jsonl')
+
+    def events(self):
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log, 'rb') as f:
+            raw = f.read()
+        raw.decode('ascii')
+        return [json.loads(x) for x in raw.decode('ascii').splitlines()]
+
+    def timeless(self, event):
+        """The event's data without its minutes, which must be 0 or 1 (a run may cross a minute)."""
+        data = dict(event['data'])
+        self.assertIn(data.pop('minutes'), (0, 1))
+        return data
+
+    def test_without_the_option_nothing_is_recorded(self):
+        stamp = self.portfolio().ordered()[0]['stamp']
+        self.assertEqual(self.run_(exec_queue, '--start', 'alpha:A.E1.P1', stamp, TODAY)[0], 0)
+        self.assertEqual(self.events(), [])
+        self.assertNotIn('--events', self.prompts('exec-queue.html')[0] if self.prompts('exec-queue.html') else '')
+
+    def test_the_copied_command_carries_the_log(self):
+        self.run_(exec_queue, '--events', self.log)
+        self.assertIn('--events %s' % os.path.abspath(self.log), self.prompts('exec-queue.html')[0])
+        self.assertEqual(self.events(), [])                          # a generation records nothing
+
+    def test_a_step_from_start_to_release(self):
+        stamp = self.portfolio().ordered()[0]['stamp']
+        self.run_(exec_queue, '--events', self.log, '--start', 'alpha:A.E1.P1', stamp, TODAY)
+        self.run_(exec_queue, '--events', self.log, '--check', 'alpha:A.E1.P1', stamp, TODAY)
+        self.run_(exec_queue, '--events', self.log, '--check', 'alpha:A.E1.P1', '0000000000', TODAY)
+        self.run_(exec_queue, '--events', self.log, '--release', 'alpha:A.E1.P1')
+        started, stable, changed, released = self.events()
+        self.assertEqual([e['type'] for e in self.events()],
+                         ['step.started', 'step.checked', 'step.checked', 'step.released'])
+        self.assertEqual((started['project'], started['item'], started['tool']), ('alpha', 'A.E1.P1', 'exec_queue'))
+        self.assertEqual(started['source'], 'data/alpha.md')
+        self.assertEqual(started['data'], {'stamp': stamp, 'queue': TODAY, 'position': 1, 'estimate': [2, 2],
+                                           'milestone': 'M1', 'critical': started['data']['critical'], 'unlocks': 0})
+        self.assertRegex(started['session'], '^[0-9-]{10}T[0-9]{4}-alpha-A[.]E1[.]P1$')
+        self.assertEqual({e['session'] for e in self.events()}, {started['session']})   # one session, from the lock
+        self.assertEqual(stable['data'], {'answer': 'STABLE', 'new_progress': 0})
+        self.assertEqual(changed['data'], {'answer': 'CHANGED', 'new_progress': 0, 'overtaken': False})
+        self.assertEqual(self.timeless(released), {'done': False})
+
+    def test_a_refused_start_records_nothing_and_a_done_step_is_released_by_the_generation(self):
+        self.assertEqual(self.run_(exec_queue, '--events', self.log, '--start', 'alpha:A.E1.P1', 'x', TODAY)[0], 1)
+        self.assertEqual(self.events(), [])
+        stamp = self.portfolio().ordered()[0]['stamp']
+        self.run_(exec_queue, '--events', self.log, '--start', 'alpha:A.E1.P1', stamp, TODAY)
+        self.add('alpha', self.alpha.replace('| A.E1.P1.T1 | something checkable | commit | - |',
+                                             '| A.E1.P1.T1 | something checkable | commit | c1 |'), progress=self.progress)
+        self.run_(exec_queue, '--events', self.log)
+        last = self.events()[-1]
+        self.assertEqual((last['type'], self.timeless(last)), ('step.released', {'done': True, 'pruned': True}))
+        self.assertEqual([e['type'] for e in self.events()],
+                         ['step.started', 'step.rung_changed', 'step.done', 'step.released'])   # the tree's facts too
+        self.assertEqual({e.get('session') for e in self.events()}, {last['session']})          # under the lock's session
+        self.assertEqual(last['session'], self.events()[0]['session'])
+
+    def test_a_decision_session(self):
+        rows, _, _ = decision_queue.build(self.portfolio(decision_queue))
+        stamp = rows[0]['stamp']
+        self.run_(decision_queue, '--events', self.log, '--start', 'alpha', stamp, TODAY)
+        self.run_(decision_queue, '--events', self.log, '--check', 'alpha')
+        self.run_(decision_queue, '--events', self.log, '--release', 'alpha')
+        started, checked, released = self.events()
+        self.assertEqual([e['type'] for e in self.events()], ['decision.started', 'decision.checked', 'decision.released'])
+        self.assertEqual(started['data'], {'stamp': stamp, 'queue': TODAY, 'position': 1, 'decisions': 1, 'waiting': 1,
+                                           'critical': started['data']['critical']})
+        self.assertNotIn('item', started)
+        self.assertEqual(checked['data'], {'free': 1, 'linked': 0})
+        self.assertEqual(self.timeless(released), {'free_left': 1})
+        self.assertEqual(len({e['session'] for e in self.events()}), 1)
+
+    def test_an_impediment_from_taken_to_resolved(self):
+        rows, _ = dependency_queue.build(self.portfolio(dependency_queue))
+        d = next(x for x in rows if x['item'] == 'A.E1.P4')
+        self.run_(dependency_queue, '--events', self.log, '--start', 'alpha:A.E1.P4', d['stamp'], TODAY)
+        self.run_(dependency_queue, '--events', self.log, '--check', 'alpha:A.E1.P4', d['stamp'])
+        self.add('alpha', self.alpha, progress=self.progress + [('2026-03-20', 'A.E1.P4', 'resolved', 'plan B chosen', '-')])
+        self.run_(dependency_queue, '--events', self.log, '--check', 'alpha:A.E1.P4', d['stamp'])
+        self.run_(dependency_queue, '--events', self.log, '--release', 'alpha:A.E1.P4')
+        kinds = [e['type'] for e in self.events()]
+        self.assertEqual(kinds, ['impediment.taken', 'impediment.checked', 'impediment.resolved', 'impediment.checked',
+                                 'impediment.released'])
+        taken, checked, resolved, answered, released = self.events()
+        self.assertEqual(taken['data'], {'stamp': d['stamp'], 'queue': TODAY, 'position': d['pos'], 'kind': 'decision',
+                                         'tab': 'all', 'days_open': 10, 'holds': 0, 'critical': d['critical']})
+        self.assertEqual(checked['data'], {'answer': 'OPEN', 'holds': 0})
+        self.assertEqual((resolved['tool'], resolved['data']), ('check_tree', {'date': '2026-03-20', 'days_open': 10}))
+        self.assertEqual(self.timeless(answered), {'answer': 'RESOLVED', 'days_open': 10, 'ready_now': 1})
+        self.assertEqual(self.timeless(released), {'resolved': True, 'pruned': True})   # by the generation
+        self.assertEqual(len({e['session'] for e in self.events()}), 1)
+
+    def test_a_log_that_cannot_be_written_never_fails_the_tool(self):
+        blocked = os.path.join(self.tmp, 'a-file')
+        with open(blocked, 'w') as f:
+            f.write('x')
+        stamp = self.portfolio().ordered()[0]['stamp']
+        code, log = self.run_(exec_queue, '--events', os.path.join(blocked, 'events.jsonl'), '--start', 'alpha:A.E1.P1',
+                              stamp, TODAY)
+        self.assertEqual(code, 0, log)
+        self.assertIn('IN EXECUTION', log)
+        self.assertIn('events: step.started not recorded', log)
+
+    def test_the_checker_reads_the_log(self):
+        stamp = self.portfolio().ordered()[0]['stamp']
+        self.run_(exec_queue, '--events', self.log, '--start', 'alpha:A.E1.P1', stamp, TODAY)
+        self.run_(exec_queue, '--events', self.log, '--release', 'alpha:A.E1.P1')
+        code, out = run_tool(qc.event_log, ['check', self.log])
+        self.assertEqual(code, 0, out)
+        self.assertIn('2 event(s), 1 session(s), 0 wrong line(s)', out)
+
+
 class Example(unittest.TestCase):
     def test_every_tool_on_the_example_in_isolated_mode(self):
         out = tempfile.mkdtemp(prefix='ek-queues-')

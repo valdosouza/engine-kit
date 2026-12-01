@@ -17,7 +17,7 @@ Usage:
                   [--usage FILE] [--sessions FILE] [--sprint FILE] [--sprint-start FILE]
                   [--write-sprint-start FILE] [--capacity N] [--owner-hours N]
                   [--minutes-per-decision N] [--owner WORDS] [--session-words WORDS]
-                  [--pages [--order FILE] [--rules FILE] [--tabs FILE]]
+                  [--pages [--order FILE] [--rules FILE] [--tabs FILE] [--events FILE]]
                   [--back-link HREF [--back-label TEXT]]
 
   --pages         also generate, beside the panel, the project board (board.py) and the
@@ -1265,6 +1265,7 @@ def main(argv=None):
     ap.add_argument('--order', help="--pages: the owner's confirmed order of the projects (one project per line)")
     ap.add_argument('--rules', help="--pages: the case's own lines, appended to every copied prompt")
     ap.add_argument('--tabs', help="--pages: the dependency queue's tabs rule file")
+    ap.add_argument('--events', help="--pages: the case's event log, carried by every copied command (runtime/events)")
     ap.add_argument('--session-words', default=check_tree.SESSION_WORDS,
                     help='comma-separated words that say "another session resolves it" in an impediment\'s "Resolves" '
                          '(default "%s")' % check_tree.SESSION_WORDS)

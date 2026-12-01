@@ -3,7 +3,7 @@
 **An open method for AI-assisted software work in software houses: the owner decides, the
 AI organizes and builds behind gates, and every lesson is kept.**
 
-**Version**: 0.7.0 - 35 skills, 13 agents, 16 runtime tool groups, 28 templates, 145 registered techniques
+**Version**: 0.7.0 - 35 skills, 13 agents, 17 runtime tool groups, 28 templates, 146 registered techniques
 **Scope**: method
 **License**: [Apache-2.0](LICENSE) - free to use, adapt and redistribute, commercially too
 
@@ -209,7 +209,8 @@ example configuration and tests. The full list with commands is in
 | [`migration/`](runtime/migration/README.md) | Move an old store into the base by manifest, with a dry run, an update mode and a retirement gate |
 | [`close/`](runtime/close/README.md) | The closing script that ends the retention chain |
 | [`testing/`](runtime/testing/README.md), [`browser/`](runtime/browser/README.md), [`build/`](runtime/build/README.md) | Suite runs with a baseline diff, a headless browser runner, registered builds with a warnings audit |
-| [`portfolio/`](runtime/portfolio/README.md) | The work-tree checker, the day queue, the panel and the decision views |
+| [`portfolio/`](runtime/portfolio/README.md) | The work-tree checker, the day queue, the panel and the decision views, the project board and the three queues |
+| [`events/`](runtime/events/README.md) | The event log of a case: one JSON line per fact, appended by the tool that measured it (design; the three queues write it) |
 | [`publish/`](runtime/publish/README.md) | A prepare-only publish plan across several repositories |
 | [`guards/`](runtime/guards/README.md), [`adapters/`](runtime/adapters/README.md) | Encoding and revert guards behind the plugin hooks; per-tool agent stubs and MCP activation |
 | [`graph/`](runtime/graph/README.md), [`ladder/`](runtime/ladder/README.md), [`memory_index.py`](runtime/memory_index.py) | Code graphs, the clickable map of an ecosystem, a rebuildable index of the episodic memory |
@@ -230,7 +231,7 @@ The templates a case copies and fills in are in [`templates/`](templates/) and l
 | [`docs/KNOWLEDGE-BASE-STRUCTURE.md`](docs/KNOWLEDGE-BASE-STRUCTURE.md) | Phase 0 - the vessel's layout: `AGENTS.md` + thin adapters, projects and areas, registers, what each file is and which tool checks it |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The three layers (method / runtime / case) and how material flows between them |
 | [`docs/MATURITY.md`](docs/MATURITY.md) | The maturity labels and how a technique moves up |
-| [`docs/TECHNIQUES.md`](docs/TECHNIQUES.md) | **The technique register and its coverage**: every technique the method knows (T01-T145), where it lives in the kit or which wave brings it, and how much of the register the kit already holds. Source of record: [`docs/techniques.csv`](docs/techniques.csv); `kit_lint.py` keeps it honest |
+| [`docs/TECHNIQUES.md`](docs/TECHNIQUES.md) | **The technique register and its coverage**: every technique the method knows (T01-T146), where it lives in the kit or which wave brings it, and how much of the register the kit already holds. Source of record: [`docs/techniques.csv`](docs/techniques.csv); `kit_lint.py` keeps it honest |
 | [`docs/AUTHORING.md`](docs/AUTHORING.md) | How to write a skill or an agent: which one (judgment / fixed procedure / what a script can check), required sections, the "Use when" description rule and its always-on token cost, references/ and templates/, maturity, size, links, no case content |
 | [`docs/MIGRATION.md`](docs/MIGRATION.md) | Adoption-first migration: counterparts before retirement, by script with a dry run, never fix content, SUPERSEDED never deleted, the frozen-source retirement gate; the 0.7.0 consolidation as worked example |
 | [`JOURNAL.md`](JOURNAL.md) | The product journal: one method insight per line, append-only, the one-session deadline, how a line graduates into a technique row |
@@ -264,7 +265,7 @@ Your company's content - the case - never enters this repository
 ## Project status
 
 **0.7.0**, before 1.0. The technique register ([docs/TECHNIQUES.md](docs/TECHNIQUES.md))
-lists 145 techniques: 144 are in the kit, one is partial. That one is the **portability
+lists 146 techniques: 145 are in the kit, one is partial. That one is the **portability
 proof**: a whole cycle run with the kit alone on a project unrelated to the cases it came
 from. Version 1.0 is reserved for the release that passes it
 ([DECISIONS.md](DECISIONS.md), EK#8). Progress is measured by the register, not claimed.

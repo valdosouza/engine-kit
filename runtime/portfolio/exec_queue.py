@@ -30,6 +30,8 @@ checks, before coding and after every finding, that the stamp and the turn did n
 
 The lock of a step that is done, or gone from the tree, disappears at the next generation.
 Other options: --today, --capacity, --notes, --order, --rules, --session-words (board.py).
+With --events FILE every --start, --check and --release appends one line to the case's event
+log (step.started, step.checked, step.released - runtime/events): counts and ids, no content.
 
 Writes <out>/panel/exec-queue.html. Exit codes: 0 done (STABLE, IN EXECUTION, RELEASED,
 generated); 1 the step changed, was overtaken, is not ready, or the lock is another step's;
@@ -62,6 +64,8 @@ def prune(pf, locks):
         it = pf.steps.get(rec.get('ref'))
         if it is None or it.get('done'):
             locks.drop(proj)
+            pf.event('step.released', proj, str(rec.get('ref', '')).split(':', 1)[-1] or None, rec.get('session'),
+                     {'done': bool(it and it.get('done')), 'pruned': True, 'minutes': qc.minutes_since(rec.get('since'))})
 
 
 def kickstart_prompt(pf, x):
@@ -198,7 +202,16 @@ def generate(pf):
     return rows
 
 
-def check(pf, ref, expected, since):
+def checked(pf, ref, answer, new, record, **more):
+    """The `step.checked` event: the answer and how many progress lines are new, under the session that holds the lock."""
+    if record:
+        proj, item = ref.split(':', 1)
+        rec = locks_of(pf).get(proj) or {}
+        pf.event('step.checked', proj, item, rec.get('session') if rec.get('ref') == ref else None,
+                 dict(answer=answer, new_progress=new, **more))
+
+
+def check(pf, ref, expected, since, record=True):
     """The stability check a step's session runs before starting and after every finding."""
     if ref not in pf.steps:
         print('NOT FOUND: %s is not a step of any tree.' % ref)
@@ -214,6 +227,7 @@ def check(pf, ref, expected, since):
     if x is None:
         why = 'done' if it.get('done') else 'rung "%s"' % it.get('rung_name')
         print('NOT READY: %s (%s). Stop and show this to the owner.' % (ref, why))
+        checked(pf, ref, 'NOT READY', len(new), record)
         return 1
     ok = True
     if x['stamp'] != expected:
@@ -226,8 +240,10 @@ def check(pf, ref, expected, since):
               % (it['proj'], x['behind'], rows[x['behind'] - 1]['ref']))
     if ok:
         print('STABLE: %s is still ready and free at position %d, stamp %s.' % (ref, x['pos'], x['stamp']))
+        checked(pf, ref, 'STABLE', len(new), record)
         return 0
     print('Stop and show the owner what changed before going on.')
+    checked(pf, ref, 'CHANGED' if x['stamp'] != expected else 'OVERTAKEN', len(new), record, overtaken=not x['free'])
     return 1
 
 
@@ -240,15 +256,20 @@ def start(pf, ref, expected, since):
         print('ALREADY IN EXECUTION: project %s has a session open on step %s since %s. Do not start: show this '
               'to the owner.' % (proj, rec.get('ref'), rec.get('since')))
         return 3
-    code = check(pf, ref, expected, since)
+    code = check(pf, ref, expected, since, record=False)
     if code != 0:
         return code
-    rec = {'ref': ref, 'stamp': expected, 'queue': since, 'since': qc.now_text()}
+    rec = {'ref': ref, 'stamp': expected, 'queue': since, 'since': qc.now_text(), 'session': qc.session_id(ref)}
     if not locks.take(proj, rec):
         print('ALREADY IN EXECUTION: another session marked project %s just now. Do not start: show this to the owner.'
               % proj)
         return 3
     print('IN EXECUTION: %s marked since %s.' % (ref, rec['since']))
+    x = next((r for r in pf.ordered() if r['ref'] == ref), None)
+    if x:
+        pf.event('step.started', proj, x['it']['id'], rec['session'],
+                 {'stamp': expected, 'queue': since, 'position': x['pos'], 'estimate': x['it'].get('estimate'),
+                  'milestone': x['milestone'], 'critical': x['critical'], 'unlocks': len(x['cascade'])})
     generate(pf)
     return 0
 
@@ -267,6 +288,8 @@ def release(pf, ref):
     else:
         locks.drop(proj)
         print('RELEASED: %s is no longer in execution.' % ref)
+        pf.event('step.released', proj, ref.split(':', 1)[1], rec.get('session'),
+                 {'done': bool((pf.steps.get(ref) or {}).get('done')), 'minutes': qc.minutes_since(rec.get('since'))})
     generate(pf)
     return code
 

@@ -265,6 +265,11 @@ one line per milestone and per project, the detail folded until asked for):
   and `--release` when it closes, finished or not.
 - The pages only order and hand over: the owner still answers each question inside the
   project's session, and governance still decides nothing.
+- With `--events` every measure also records what changed in the trees - a step done, an
+  impediment opened or resolved, a finding - and each start, check and release records
+  its session's act, as lines of the case's event log (T146, `design`): counts and ids
+  from which estimates are later compared with the actual days
+  ([the event log](../evaluate-harness/references/event-log.md)).
 
 The tools, the order, the stamp, the locks and the tabs file:
 [`runtime/portfolio`](../../runtime/portfolio/README.md#the-board-and-the-three-queues).

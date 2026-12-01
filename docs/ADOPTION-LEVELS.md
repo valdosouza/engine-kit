@@ -156,6 +156,7 @@ Levels add up: level 2 keeps everything of level 1, level 3 everything of both.
 | [`staged-release`](../skills/staged-release/SKILL.md) | skill | situational - releases through a store or registry publishing API with tracks (design) | both |
 | [`evaluate-harness`](../skills/evaluate-harness/SKILL.md) | skill | situational - a change to a skill, agent, prompt or hook to promote by data (design) | both |
 | [`feedback-analyst`](../agents/feedback-analyst.md) | agent | situational - the logs carry typed claims and the case tries the feedback loop (design: a proposal) | both |
+| [`runtime/events/`](../runtime/events/README.md) | runtime | situational - the event log the evaluation and the feedback loop add up (design: a proposal) | both |
 | [`ecosystem-curator`](../agents/ecosystem-curator.md) | agent | situational - with `abstraction-ladder` | both |
 | [`env-setup`](../agents/env-setup.md) | agent | situational - a person joins the case or changes machine | both (team) |
 | [`version-diff`](../agents/version-diff.md) | agent | situational - several active versions of the same product | legacy, mostly |
@@ -180,8 +181,8 @@ Levels add up: level 2 keeps everything of level 1, level 3 everything of both.
 and [`levels.py`](../runtime/levels.py) guard the kit itself; they are run by whoever edits
 the kit ([AGENTS.md](../AGENTS.md)), never adopted by a case. The docs are reading material at every level.
 
-**Count**: 35 skills (12 / 14 / 9), 13 agents (1 / 6 / 6), 28 templates (14 / 9 / 5), 16
-runtime groups (4 / 4 / 8) and 4 top-level case scripts (1 / 0 / 3) plus the hooks - each
+**Count**: 35 skills (12 / 14 / 9), 13 agents (1 / 6 / 6), 28 templates (14 / 9 / 5), 17
+runtime groups (4 / 4 / 9) and 4 top-level case scripts (1 / 0 / 3) plus the hooks - each
 placed once above.
 
 **Read by a program**: the skills and agents linked in the first cell of each piece table

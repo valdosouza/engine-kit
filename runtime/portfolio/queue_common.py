@@ -35,6 +35,16 @@ if HERE not in sys.path:
 
 import check_tree  # noqa: E402
 
+EVENTS_DIR = os.path.join(os.path.dirname(HERE), 'events')
+if EVENTS_DIR not in sys.path:
+    sys.path.insert(0, EVENTS_DIR)
+
+import events as event_log  # noqa: E402
+
+session_id = event_log.session_id
+minutes_since = event_log.minutes_since
+days_between = event_log.days_between
+
 OWNER_WORDS = 'owner,release word'
 TABS_FILE = '_dependency-tabs.md'
 PAGES =[('index.html', 'Panel'), ('board.html', 'Project board'), ('exec-queue.html', 'Execution queue'),
@@ -95,6 +105,8 @@ def base_parser(description):
                     help='comma-separated words that mark a "Resolves" as the owner\'s (default "%s")' % OWNER_WORDS)
     ap.add_argument('--tabs', help='the dependency queue\'s tabs rule file (default: <data-dir>/%s; without it, one tab)'
                                    % TABS_FILE)
+    ap.add_argument('--events', help='the case\'s event log (a .jsonl file outside the kit): --start, --check and '
+                                     '--release append one line each (runtime/events); without it nothing is recorded')
     return ap
 
 
@@ -168,6 +180,12 @@ class Portfolio:
         self.out = os.path.abspath(args.out)
         self.panel_dir = os.path.join(self.out, 'panel')
         self.d = measure(self.data_dir, today, args.capacity, args.notes, args.session_words)
+        self.events_path = os.path.abspath(args.events) if getattr(args, 'events', None) else None
+        if self.events_path:            # every measure taken with --events records what changed in the trees
+            import tree_events
+            _, note = tree_events.record(self.d, self.events_path, session_for=self.session_for, data_dir=self.data_dir)
+            if 'not compared' in note:
+                print(note)
         self.today = self.d['today']
         self.steps, self.tree_order = {}, {}
         for pn, P in self.d['projects'].items():
@@ -316,7 +334,7 @@ class Portfolio:
     def command(self, *extra):
         """The command line a session runs: this tool, the same data and output folders, the same options."""
         parts = ['python', '-I', quote_arg(self.script), quote_arg(self.data_dir), '--out', quote_arg(self.out)]
-        for opt in ('order', 'rules', 'tabs'):
+        for opt in ('order', 'rules', 'tabs', 'events'):
             value = getattr(self.args, opt, None)
             if value:
                 parts += ['--' + opt, quote_arg(os.path.abspath(value))]
@@ -334,6 +352,29 @@ class Portfolio:
 
     def page_path(self, name):
         return os.path.join(self.panel_dir, name)
+
+    def session_for(self, proj, item, kind):
+        """The session a fact read off the trees belongs to: the one that holds the lock on that work, if any."""
+        if item and kind.startswith('impediment'):
+            rec = Locks(os.path.join(self.panel_dir, 'in-resolution')).get('%s:%s' % (proj, item))
+            if rec and rec.get('session'):
+                return rec['session']
+        rec = Locks(os.path.join(self.panel_dir, 'in-execution')).get(proj) or {}
+        if item and rec.get('ref') == '%s:%s' % (proj, step_of(item)):
+            return rec.get('session')
+        return None
+
+    def event(self, kind, proj, item=None, session=None, data=None):
+        """One line in the case's event log (--events), written by the tool that measured it. Counts and ids
+        only; without --events nothing happens, and a log that cannot be written never fails the tool."""
+        if not self.events_path:
+            return False
+        try:
+            source = os.path.relpath(self.tree_file(proj), os.path.dirname(self.data_dir))
+        except ValueError:
+            source = None
+        return event_log.try_emit(self.events_path, kind, session=session, project=proj, item=item,
+                                  tool=os.path.splitext(os.path.basename(self.script))[0], data=data, source=source)
 
     def with_rules(self, lines):
         if self.rules:

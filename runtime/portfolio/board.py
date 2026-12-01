@@ -15,6 +15,7 @@ answer those decisions, one question at a time. Nothing is measured here: the ch
 Usage:
   python board.py <data-dir> --out <governance-dir> [--today YYYY-MM-DD] [--capacity N]
                   [--notes FILE] [--order FILE] [--rules FILE] [--session-words WORDS]
+                  [--events FILE]
 
   --order   the owner's confirmed order of the projects (one project per line); the board
             groups the projects by the charter's Product and orders them by this file

@@ -49,9 +49,12 @@ negative knowledge), [MATURITY.md](../../docs/MATURITY.md) (the same honesty rul
 **Detail**: [trace and score](references/trace-and-score.md) (the trace fields, an
 example, the components and their formulas) and
 [front and promotion](references/front-and-promotion.md) (reading the front, a worked
-example, the verdict record, the first run step by step).
+example, the verdict record, the first run step by step); [the event log](references/event-log.md)
+(T146: the line each tool appends when a fact happens - the records a trace is added up
+from; the writer, the three queues and the comparison of two measures of the trees are
+built, no case has kept a log yet).
 **Changelog**: 2026-10-21 - first version (wave 3), a design from case zero's insight
-diary.
+diary. 2026-12-01 - the event log (T146) as the trace's source.
 
 ---
 
@@ -100,6 +103,12 @@ One JSON line per session in an append-only file of the case (for example
 Rules: built from records, never from the agent's self-assessment; a value that is not
 recorded stays absent; no code, data or client content - counts and pointers only; the
 file is never rewritten.
+
+**Where the records come from.** Prose records (a work log, a gate record, a closing note)
+have to be interpreted, and an interpretation is the agent's view by another door. The
+[event log](references/event-log.md) (T146) is the source to prefer: each tool appends one
+JSON line when the fact happens - a step started, an impediment resolved, a card read -
+and the tracer adds up the lines of a session ([`runtime/events`](../../runtime/events/README.md)).
 
 ## 2. The composite score - named components
 

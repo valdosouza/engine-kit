@@ -11,7 +11,7 @@ the traffic light; per project, the days since its last note (the silent-project
 
 Usage:
   python check_tree.py <data-dir> [--json] [--today YYYY-MM-DD] [--capacity N] [--notes FILE]
-                       [--session-words WORDS]
+                       [--session-words WORDS] [--events FILE]
 
   <data-dir>   folder with <project>.md files and milestones.md; files starting with "_"
                (registered-only projects) are skipped
@@ -1366,6 +1366,8 @@ def main(argv=None):
     ap.add_argument('--capacity', type=float, default=CAPACITY,
                     help='estimated days of steps the portfolio finishes per sprint (default %g)' % CAPACITY)
     ap.add_argument('--notes', help="the fronts' notes file, for the silent-project alert")
+    ap.add_argument('--events', help="the case's event log (a .jsonl file outside the kit): what changed in the trees "
+                                     'since the measure before is appended to it (tree_events.py)')
     ap.add_argument('--session-words', default=SESSION_WORDS,
                     help='comma-separated words that say "another session resolves it" in an impediment\'s "Resolves" '
                          '(default "%s")' % SESSION_WORDS)
@@ -1383,6 +1385,16 @@ def main(argv=None):
 
     projects, milestones, count, errors, alerts, warnings, notes_used = run_check(
         args.folder, today, args.capacity, args.notes, split_words(args.session_words))
+
+    if args.events:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:            # under `python -I` the script's folder is not on the path
+            sys.path.insert(0, here)
+        import tree_events
+        plain = json.loads(json.dumps(to_json(projects, milestones, today, errors, alerts, warnings, args.capacity,
+                                              count.portfolio_velocity, count.rule_from), default=str))
+        _, note = tree_events.record(plain, args.events, data_dir=args.folder)
+        print(note, file=sys.stderr if args.json else sys.stdout)
 
     if args.json:
         data = to_json(projects, milestones, today, errors, alerts, warnings, args.capacity,

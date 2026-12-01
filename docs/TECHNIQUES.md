@@ -13,10 +13,10 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 
 | Tier | Rows | In kit | Partial | Planned | Done | Started |
 |---|---|---|---|---|---|---|
-| All techniques | 145 | 144 | 1 | 0 | 99% | 100% |
+| All techniques | 146 | 145 | 1 | 0 | 99% | 100% |
 | core | 78 | 77 | 1 | 0 | 99% | 100% |
 | candidate | 55 | 55 | 0 | 0 | 100% | 100% |
-| design | 12 | 12 | 0 | 0 | 100% | 100% |
+| design | 13 | 13 | 0 | 0 | 100% | 100% |
 
 ## By module
 
@@ -31,7 +31,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | M5 Verify | 15 | 15 | 0 | 0 | 100% |
 | M6 Close and retain | 13 | 13 | 0 | 0 | 100% |
 | M7 Hygiene and guards | 12 | 12 | 0 | 0 | 100% |
-| M8 Self-improvement and authoring | 12 | 11 | 1 | 0 | 92% |
+| M8 Self-improvement and authoring | 13 | 12 | 1 | 0 | 92% |
 | M9 Knowledge-ecosystem construction | 12 | 12 | 0 | 0 | 100% |
 | M10 Portfolio governance | 22 | 22 | 0 | 0 | 100% |
 
@@ -201,6 +201,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T100 | Portability proof | before 1.0 a whole cycle runs with the kit alone on a project unrelated to the cases, each stage against a fixed tag; findings go to the journal | operating | core | partial | 2 | [`DECISIONS.md`](../DECISIONS.md); [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) |
 | T101 | Multi-tool runner | one runner interface, one implementation per assistant tool, so a skill or agent runs unchanged in each | design | design | in kit | 4 | [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) |
 | T106 | Dual-mode skills | a skill runs interactively or unattended with the variables an orchestrator passes, without a fork | design | design | in kit | 4 | [`docs/AUTHORING.md`](../docs/AUTHORING.md) |
+| T146 | Event log | the tool that measured a fact appends one JSON line when it happens - counts and pointers, never content, append-only, absent rather than estimated; the trace per session is added up from the lines instead of read from prose | design | design | in kit | 3 | [`skills/evaluate-harness/references/event-log.md`](../skills/evaluate-harness/references/event-log.md); [`runtime/events`](../runtime/events); [`runtime/portfolio/tree_events.py`](../runtime/portfolio/tree_events.py) |
 
 ## M9 - Knowledge-ecosystem construction
 

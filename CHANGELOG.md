@@ -7,6 +7,36 @@ Newest first. Every entry: what changed, why, and where the evidence came from
 
 ## [Unreleased]
 
+- **The event log (2026-12-01, T146, `design`)**. The kit measured much and learned
+  nothing from it by itself: the records a trace per session is "built from" are prose.
+  New technique, in module M8 beside `evaluate-harness`: the tool that measured a fact
+  appends one JSON line when it happens - counts and pointers, never content.
+  - **New runtime group `runtime/events/`**: `events.py` (`emit`, `check`, `types`; as a
+    module `emit()` and `try_emit()`, which never fails its caller), 12 tests. It refuses
+    an unknown type, a text over 80 characters and a file inside the kit.
+  - **The trees write it**: new `runtime/portfolio/tree_events.py`. Every measure taken
+    with `--events` (`check_tree.py`, the board, a queue) is compared with the one
+    before, kept in `tree-state.json` beside the log, and the difference is recorded:
+    `step.rung_changed`, `step.done` (estimate against real days), `impediment.opened`,
+    `impediment.resolved`, `finding.recorded`, `change_request.opened`. The first measure
+    only writes the state; a line is recognised by item, type, date and order, never by
+    its text; two measures at once are kept apart by a lock file.
+  - **The three queues write it** with the new shared option `--events <file>`: nine
+    types for the acts of a session, from `step.started` to `impediment.released`.
+    `--start` mints the session's id and keeps it in the lock, and a fact read off the
+    trees takes the session that holds the lock on that work. 17 new tests in
+    `runtime/portfolio` (157 in the folder).
+  - **The design**: `skills/evaluate-harness/references/event-log.md` - the rules, the
+    line, what each tool records (built, designed, recorded by the session), the
+    questions it answers, the order of building and three points left open for the owner.
+  - **Honest labels**: built and tested, never kept by a case, hence `design`. The other
+    writers (the close script, the suite, the build, the four lines a session records)
+    are named and not built.
+  - Register: 146 techniques, 145 in the kit; 17 runtime groups. `evaluate-harness`,
+    `portfolio-governance` and the READMEs point to it.
+  - **Case files to reshape**: none. A case that wants the log passes `--events` when it
+    generates its queue pages; a lock written before this version has no session id, and
+    its lines are recorded without one.
 - **The changelog's older entries move to an archive (2026-11-30)**. This file had reached
   the lint's 60 KB budget. The entries written from 2026-10-21 to 2026-10-28 and the
   releases before 0.7.0 are now in [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md), without a

@@ -31,6 +31,8 @@ queue is a PROJECT, with its free decisions in order inside one prompt.
   --release  removes the lock
 
 Other options: --today, --capacity, --notes, --order, --rules, --session-words (board.py).
+With --events FILE every --start, --check and --release appends one line to the case's event
+log (decision.started, decision.checked, decision.released - runtime/events).
 
 Writes <out>/panel/decision-queue.html. Exit codes: 0 done; 1 the free decisions changed or
 none is free; 2 usage; 3 the project already has a decision session.
@@ -159,7 +161,9 @@ def generate(pf):
     for proj in list(taken):            # a project with no decision left, free or held: its session closed without --release
         if proj not in alive:
             locks.drop(proj)
-            taken.pop(proj)
+            rec = taken.pop(proj)
+            pf.event('decision.released', proj, None, rec.get('session'),
+                     {'free_left': 0, 'pruned': True, 'minutes': qc.minutes_since(rec.get('since'))})
     coding = exec_queue.locks_of(pf).all()
 
     def items(decisions):
@@ -253,12 +257,17 @@ def start(pf, proj, expected, since):
             print('  - %s - %s' % (dec['it']['id'], dec['it']['name']))
         print('Stop and show this to the owner before going on.')
         return 1
-    rec = {'project': proj, 'stamp': expected, 'queue': since, 'since': qc.now_text()}
+    rec = {'project': proj, 'stamp': expected, 'queue': since, 'since': qc.now_text(),
+           'session': qc.session_id(proj, 'decisions')}
     if not locks.take(proj, rec):
         print('ALREADY IN DECISION: another session marked project %s just now. Do not start: show this to the owner.'
               % proj)
         return 3
     print('IN DECISION: %s marked since %s (%d decisions).' % (proj, rec['since'], len(x['decisions'])))
+    pf.event('decision.started', proj, None, rec['session'],
+             {'stamp': expected, 'queue': since, 'position': x['pos'], 'decisions': len(x['decisions']),
+              'waiting': len({r for dec in x['decisions'] for r in dec['below']}),
+              'critical': any(dec['critical'] for dec in x['decisions'])})
     generate(pf)
     return 0
 
@@ -289,13 +298,20 @@ def check(pf, proj):
     if linked:
         print('Steps of other projects that depend on %s (%d):' % (proj, len(linked)))
         print('\n'.join(linked))
+    pf.event('decision.checked', proj, None, (locks_of(pf).get(proj) or {}).get('session'),
+             {'free': len(x['decisions']) if x else 0, 'linked': len(linked)})
     generate(pf)
     return 0
 
 
 def release(pf, proj):
+    rec = locks_of(pf).get(proj) or {}
     if locks_of(pf).drop(proj):
         print('RELEASED: %s is no longer in decision.' % proj)
+        rows, _, _ = build(pf)
+        left = next((len(r['decisions']) for r in rows if r['proj'] == proj), 0)
+        pf.event('decision.released', proj, None, rec.get('session'),
+                 {'free_left': left, 'minutes': qc.minutes_since(rec.get('since'))})
     else:
         print('nothing to release: project %s was not in decision.' % proj)
     generate(pf)
