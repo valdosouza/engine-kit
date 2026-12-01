@@ -37,9 +37,32 @@ Newest first. Every entry: what changed, why, and where the evidence came from
     says so. New configuration key `events` in `close.json` and `testing.json`; new
     `--text` in `events.py emit` (a value never read as a number). 7 + 3 + 1 new tests,
     12 new checks in the build's PowerShell tests.
-  - **Honest labels**: built and tested, never kept by a case, hence `design`. The other
-    writers (the browser run, the guards, the memory index, the four lines a session
-    records) are named and not built.
+  - **A session records four facts of the conversation**: `card.read` (the independent
+    reading), `go.given`, `gate.scored` (one line per pass, the failed ones too) and
+    `decision.answered` (one per question). `change-gate` (step 4 and the execution
+    card, sections 1.6 and 1.7), `delivery-gates` (the gate record) and
+    `decision-rounds` (after every round) carry the step, for a case that keeps a log;
+    the values are read from the record just written, ids and counts only. Nothing
+    checks a number a session types, so the writer checks what it can: in these four
+    types a data name outside the list, a value of another kind, `go.given` without
+    `mode` or `gate.scored` without `gate` is refused. `events.py types <type>` prints
+    the list, and a test holds the design's table to the code. Given the log, a queue's
+    `--start` prints the session's id, for `--session`. 9 new tests (22 in
+    `runtime/events`).
+  - **The tracer reads it** (T59): new `runtime/events/trace.py` appends one line of
+    `traces.jsonl` per session that has a `session.closed` line - the fields of the
+    trace design that a line carries, each copied or added up, never interpreted. A
+    field no line carries is left out and named: `corrections` and the tokens always,
+    `variant` unless `--variant` says it. A line with no session id joins a session
+    only when exactly one can take it (same project, days that hold it); a closing
+    with none is a session of its own; the run counts what stayed out. A second run
+    writes nothing; `--redo` supersedes. 20 new tests (42 in `runtime/events`), one in
+    `runtime/close` that reads a real closing into a trace. The trace design gains a
+    section saying which field comes from which line.
+  - **Honest labels**: built and tested, never kept by a case, hence `design` - for the
+    log and for the tracer alike. The other writers (the browser run, the guards, the
+    memory index) are named and not built; the evaluator that scores the traces is not
+    built either.
   - Register: 146 techniques, 145 in the kit; 17 runtime groups. `evaluate-harness`,
     `portfolio-governance` and the READMEs point to it.
   - **Case files to reshape**: none. A case that wants the log passes `--events` when it

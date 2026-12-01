@@ -364,6 +364,12 @@ class Portfolio:
             return rec.get('session')
         return None
 
+    def say_session(self, session):
+        """With --events, print the id a queue's --start minted: the session passes it as --session to the
+        lines it records itself (a card read, a go, a gate, an answer)."""
+        if self.events_path and session:
+            print('Session: %s (--session, for what this session records in the event log)' % session)
+
     def event(self, kind, proj, item=None, session=None, data=None):
         """One line in the case's event log (--events), written by the tool that measured it. Counts and ids
         only; without --events nothing happens, and a log that cannot be written never fails the tool."""

@@ -217,6 +217,11 @@ Written in the front's prompt, under the delivery, after each pass:
 - **Owner's walk 2026-03-09** - P-1 (raw error text on a timeout) fixed; P-2 -> Q-ORD16.
 ```
 
+A case that keeps an event log records each pass once its line is in the record - the
+failed passes too, they are what the chain is made of: one `gate.scored` line with the
+gate, the pass number, the score, the verdict and the counts, read from the record
+([the four lines a session records](../evaluate-harness/references/event-log.md#the-four-lines-a-session-records)).
+
 ## Anti-patterns (each one happened)
 
 - **All green, all mocked, unusable.** Hundreds of passing tests, and the first real call

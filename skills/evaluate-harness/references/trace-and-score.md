@@ -57,6 +57,33 @@ Rules for the tracer:
 - **Append-only.** A wrong line is corrected by a new line with the same `session` and a
   `supersedes: true` flag; the evaluator reads the newest.
 
+## The tracer that is built
+
+[`runtime/events/trace.py`](../../../runtime/events/README.md#the-tracer) writes the trace
+of each closed session from the [event log](event-log.md) - built and tested, never run in
+a real case. It follows the table above where a line of the log carries the field, and
+leaves the field out where none does:
+
+| Field | Taken from |
+|---|---|
+| `session` | the id on the session's lines; a session known only by its closing gets one made of the closing's minute, project and work item |
+| `date`, `harness` | the `session.closed` line (the last one, when the close script ran more than once) |
+| `project` | the session's lines - a field the table above does not have |
+| `task` | the closing's work item; else the step the session started or the impediment it took |
+| `kind`, `outcome` | what the caller told the close script (`--kind`, `--outcome`); absent otherwise |
+| `variant` | the tracer's `--variant`; absent otherwise |
+| `checks` | the closing's own checks, by their names: `true` when the check ran clean, `false` with findings; a check that did not run is left out. The five checks named above have no line yet |
+| `gates` | `g1_first`, `g2_first`: the score of the first `gate.scored` line of the Socratic and of the adversarial gate, when it is the first pass and not a delta; `g2_high` from that adversarial line |
+| `rework` | `gate.scored` lines that did not pass, plus the times an artifact went back to the go gate (`go.given`, `presented` minus one); absent when the session has neither line |
+| `corrections` | no line yet (the memory index's writer is designed): always absent, so H is absent |
+| `cost` | `minutes`: from the queue's `--start` to its `--release`; `tokens`: no line carries a session's tokens |
+| `lines`, `joined` | how many lines were added up, and how many of them had no id and joined by project and day - two fields for the hand check |
+| `sources` | the log, and the records its lines point to |
+
+The late line (`escaped`) is not written by the tracer: it comes from a result review, later.
+A second run writes nothing for a session that has its line; `--redo` appends a line with
+`"supersedes": true`.
+
 ## The components
 
 Each component is a number from 0 to 1, higher is better, computed per trace.

@@ -529,7 +529,10 @@ release of a lock it drops.
 
 `--start` mints the session's id and keeps it in the lock; the other two read it there, so
 the lines of one session share it - and a fact read off the trees takes the session that
-holds the lock on that work. The copied command carries `--events`, like every other
+holds the lock on that work. Given the log, `--start` also prints the id (`Session: ...`):
+the session passes it as `--session` to the four lines it records itself
+([the event log](../../skills/evaluate-harness/references/event-log.md#the-four-lines-a-session-records)).
+The copied command carries `--events`, like every other
 option. The lines hold counts and ids, never the text of a step or of an impediment, and a
 log that cannot be written costs one printed line - the queue's answer and exit code do not
 change.

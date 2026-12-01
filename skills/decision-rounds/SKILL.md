@@ -128,7 +128,7 @@ draft.
 3. Move decisions to the permanent section **"Recorded decisions"** of the namespace's
    home register (numbering is continuous across rounds — it becomes the project's
    logbook); the question points to what it became: `Q-XY5 → XY#9`. **Regenerate the
-   index** and run the citation check after every round
+   index** and run the citation check after every round ([the commands, and the event-log line](references/ids-and-registers.md#6-after-every-round))
 4. New problems discovered while applying → a new round of questions, cross-checked like
    Round 0 (step 4) before it goes out; after a go, a round whose answers change approved
    behaviour carries the plan's revision ([below](#a-round-raised-after-the-go-the-ek26-pattern)).

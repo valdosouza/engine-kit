@@ -11,16 +11,20 @@ Usage:
   python events.py emit  <file> <type> [--session S] [--project P] [--item I] [--tool T]
                          [--source PATH] [--data key=value ...] [--text key=value ...] [--at ISO]
   python events.py check <file>
-  python events.py types
+  python events.py types [<type>]
 
   emit    appends one event. A value of --data is read as JSON when it parses (3, true,
           [1,2]) and as text otherwise; a value of --text is always text (a line named
           2.1 stays "2.1"). Refused: an unknown type (a case's own types start
           with "x."), a text longer than 80 characters or with a line break, a nested
-          object deeper than one level - the log carries counts and pointers, no content
+          object deeper than one level - the log carries counts and pointers, no content.
+          The four lines a session types (card.read, go.given, gate.scored,
+          decision.answered) also have their data checked: a name outside the type's
+          list or a value of another kind is refused
   check   reads every line: the envelope, the type, the data. Prints the counts per type
           and the sessions; exit 1 when a line is wrong
-  types   the known types, who writes each and whether its writer is built
+  types   the known types, who writes each and whether its writer is built; with a type,
+          the data of that type when a session types it
 
 Rules of the file: append-only (a wrong line is corrected by a new line with
 "supersedes": true in its data); a value that was not measured is left out; never inside
@@ -77,11 +81,71 @@ TYPES = {
     'encoding.repaired': ('runtime/guards/codepage.py', 'designed'),
     'session.closed': ('runtime/close/close.py', 'built'),
     'claim.recorded': ('runtime/memory_index.py', 'designed'),
-    'card.read': ('the session, by `emit`: the independent reader of change-gate', 'designed'),
-    'go.given': ('the session, by `emit`: the yes of change-gate', 'designed'),
-    'gate.scored': ('the session, by `emit`: delivery-gates', 'designed'),
-    'decision.answered': ('the session, by `emit`: decision-rounds', 'designed'),
+    'card.read': ('the session, by `emit`: the independent reader of change-gate', 'built'),
+    'go.given': ('the session, by `emit`: the go of change-gate', 'built'),
+    'gate.scored': ('the session, by `emit`: a pass of delivery-gates', 'built'),
+    'decision.answered': ('the session, by `emit`: an answer recorded by decision-rounds', 'built'),
 }
+
+# Four facts happen in the conversation and pass through no script: a session types them. Nothing can check
+# the numbers it types, so the writer checks what it can - the names of the data and the kind of each value.
+# type -> ((key, kind, meaning), ...). Kinds: count (a whole number, 0 or more), number (0 or more), share
+# (0 to 1), flag (true or false), text, or the tuple of the values a choice takes.
+SESSION_DATA = {
+    'card.read': (
+        ('reading', 'count', '1 for the first reading of the card, 2 when it was read again'),
+        ('findings', 'count', 'the findings the reader returned'),
+        ('coverage', 'count', 'findings of item 1, coverage'),
+        ('decisions', 'count', 'findings of item 2, decisions'),
+        ('prerequisites', 'count', 'findings of item 3, real prerequisites'),
+        ('collisions', 'count', 'findings of item 4, collisions'),
+        ('runnable_test', 'count', 'findings of item 5, a test someone else can run'),
+        ('gaps', 'count', 'findings of item 6, gaps'),
+        ('fix', 'count', 'findings of class fix'),
+        ('suggest', 'count', 'findings of class suggest'),
+        ('ask', 'count', 'findings of class ask'),
+        ('accepted', 'count', 'findings that held when checked at their source'),
+        ('refused', 'count', 'findings that did not hold, and suggestions refused'),
+        ('blockers', 'count', 'findings that became a blocker'),
+        ('minutes', 'number', 'how long the reading took'),
+        ('tokens', 'count', 'what the reading cost, when the harness reports it'),
+    ),
+    'go.given': (
+        ('mode', ('plan', 'spec', 'test-first', 'card'), 'the artifact the go approves'),
+        ('hours', 'number', 'from the artifact presented to the go'),
+        ('presented', 'count', 'times the artifact went to the gate, this one included'),
+        ('in_round', 'flag', 'the go was asked on a line of a decision round'),
+        ('in_batch', 'flag', 'the step was in the batch the owner had approved: no yes of its own'),
+    ),
+    'gate.scored': (
+        ('gate', ('socratic', 'adversarial', 'walk'), 'which gate'),
+        ('pass', 'count', '1 for the first pass on this delivery or delta, 2 for the re-score ...'),
+        ('score', 'share', 'the score of the pass'),
+        ('threshold', 'share', 'the score the gate asks'),
+        ('passed', 'flag', 'the verdict of the pass'),
+        ('findings', 'count', 'open points, findings or walk observations'),
+        ('high', 'count', 'HIGH and CRITICAL findings'),
+        ('to_owner', 'count', 'points that became a numbered question'),
+        ('probes', 'count', 'probes the pass left'),
+        ('delta', 'flag', 'the pass ran on a later delta, not on the delivery'),
+    ),
+    'decision.answered': (
+        ('question', 'text', 'the id of the question'),
+        ('decision', 'text', 'the id of the decision it became'),
+        ('round', 'count', 'the number of the round'),
+        ('options', 'count', 'the options the question offered'),
+        ('recommended', 'flag', 'the owner took the recommended option (false: a divergence)'),
+        ('days', 'number', 'from the question asked to the answer'),
+        ('assumption', ('ratified', 'overturned'), 'when the work had gone on as an assumption'),
+        ('reserved', 'flag', 'a question reserved for the owner, never assumed'),
+        ('by_round', 'flag', 'answered by one sentence for the whole round, not by its own id'),
+    ),
+}
+SESSION_NEEDS = {'go.given': ('mode',), 'gate.scored': ('gate',)}  # what such a line cannot go without
+ANY_DATA = (('supersedes', 'flag', 'this line corrects an earlier one'),
+            ('rebuilt', 'flag', 'written afterwards from the records, not when the fact happened'))
+KIND_WORDS = {'count': 'a whole number, 0 or more', 'number': 'a number, 0 or more', 'share': 'a number from 0 to 1',
+              'flag': 'true or false', 'text': 'a short text'}
 
 
 def now():
@@ -163,6 +227,40 @@ def _value(value, where, depth=0):
         _scalar(value, where)
 
 
+def kind_text(kind):
+    return 'one of ' + ', '.join(kind) if isinstance(kind, tuple) else KIND_WORDS[kind]
+
+
+def _is_kind(value, kind):
+    if isinstance(kind, tuple):
+        return isinstance(value, str) and value in kind
+    if kind == 'flag':
+        return isinstance(value, bool)
+    if kind == 'text':
+        return isinstance(value, str)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        return False
+    if kind == 'count':
+        return isinstance(value, int)
+    return value <= 1 if kind == 'share' else True
+
+
+def session_problems(kind, data):
+    """What is wrong with the data of a line a session types (SESSION_DATA): a name outside the type's list,
+    a value of another kind, a field the line cannot go without."""
+    shape = dict((key, k) for key, k, _ in SESSION_DATA[kind] + ANY_DATA)
+    out = []
+    for key, value in data.items():
+        if key not in shape:
+            out.append('data.%s: not a field of %s (`types %s` lists them)' % (key, kind, kind))
+        elif not _is_kind(value, shape[key]):
+            out.append('data.%s: %s' % (key, kind_text(shape[key])))
+    for key in SESSION_NEEDS.get(kind, ()):
+        if key not in data:
+            out.append('%s needs data.%s' % (kind, key))
+    return out
+
+
 def problems_of(obj):
     """What is wrong with one event: [] when it is well formed."""
     out = []
@@ -201,6 +299,8 @@ def problems_of(obj):
                 _value(v, 'data.%s' % k)
         except ValueError as exc:
             out.append(str(exc))
+        if kind in SESSION_DATA:
+            out.extend(session_problems(kind, data))
     return out
 
 
@@ -217,25 +317,31 @@ def build(path, kind, session=None, project=None, item=None, tool=None, data=Non
     return obj
 
 
-def emit(path, kind, **fields):
-    """Append one event to `path`; returns the event. Raises ValueError on a refusal, OSError on a write."""
+def append(path, obj, what='the event log'):
+    """Append one JSON line to a file of the case (the event log, the traces). Raises ValueError for a place
+    inside the kit, OSError on a write."""
     full = os.path.abspath(path)
     here, kit = os.path.normcase(full), os.path.normcase(KIT_ROOT)
     if here == kit or here.startswith(kit + os.sep):
-        raise ValueError('the event log is a file of the case: never inside the kit (%s)' % KIT_ROOT)
-    obj = build(path, kind, **fields)
-    wrong = problems_of(obj)
-    if wrong:
-        raise ValueError('; '.join(wrong))
+        raise ValueError('%s is a file of the case: never inside the kit (%s)' % (what, KIT_ROOT))
     folder = os.path.dirname(full)
     if folder:
         os.makedirs(folder, exist_ok=True)
     line = (json.dumps(obj, ensure_ascii=True, separators=(', ', ': ')) + NL).encode('ascii')
     handle = os.open(full, os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, 'O_BINARY', 0))
     try:
-        os.write(handle, line)          # one write per event, so that two sessions do not interleave a line
+        os.write(handle, line)          # one write per line, so that two sessions do not interleave one
     finally:
         os.close(handle)
+
+
+def emit(path, kind, **fields):
+    """Append one event to `path`; returns the event. Raises ValueError on a refusal, OSError on a write."""
+    obj = build(path, kind, **fields)
+    wrong = problems_of(obj)
+    if wrong:
+        raise ValueError('; '.join(wrong))
+    append(path, obj)
     return obj
 
 
@@ -318,8 +424,21 @@ def cmd_check(args):
 
 
 def cmd_types(args):
-    for kind, (writer, state) in TYPES.items():
-        print('%-24s %-9s %s' % (kind, state, writer))
+    if not args.name:
+        for kind, (writer, state) in TYPES.items():
+            print('%-24s %-9s %s' % (kind, state, writer))
+        return 0
+    if args.name not in TYPES:
+        print('unknown type "%s" (a case\'s own types start with "x.")' % args.name)
+        return 1
+    print('%s - %s - %s' % ((args.name,) + TYPES[args.name][::-1]))
+    if args.name not in SESSION_DATA:
+        print('Its data is written by the tool, not typed.')
+        return 0
+    needs = SESSION_NEEDS.get(args.name, ())
+    print('Data (each only when it was measured%s):' % ('; always: ' + ', '.join(needs) if needs else ''))
+    for key, kind, meaning in SESSION_DATA[args.name] + ANY_DATA:
+        print('  %-14s %-44s %s' % (key, kind_text(kind), meaning))
     return 0
 
 
@@ -344,7 +463,8 @@ def main(argv=None):
     p.add_argument('--at', help='ISO date and time (default: now)')
     p = sub.add_parser('check', help='read every line and count the events per type')
     p.add_argument('file')
-    sub.add_parser('types', help='the known event types')
+    p = sub.add_parser('types', help='the known event types; with a type, its data')
+    p.add_argument('name', nargs='?', help='one type: who writes it and, for a line a session types, its data')
     args = ap.parse_args(argv)
     if args.cmd is None:
         ap.print_usage()

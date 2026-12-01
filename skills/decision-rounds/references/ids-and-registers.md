@@ -85,6 +85,16 @@ python runtime/registry/decisions_index.py --root <kb-root>                  # r
 python runtime/registry/decisions_index.py --root <kb-root> --check-touched  # citations of the touched documents
 ```
 
+A case that keeps an event log then records each answer that became a row of the register:
+one `decision.answered` line per question - its id and the decision's, the number of
+options, whether the owner took the recommended one, the days it waited - read from the row,
+ids and counts only, never the owner's words
+([the four lines a session records](../../evaluate-harness/references/event-log.md#the-four-lines-a-session-records)):
+
+```
+python runtime/events/events.py emit <events file> decision.answered --project acme-api --data question=Q-XY5 --data decision=XY#9 --data round=1 --data options=3 --data recommended=true --data days=2
+```
+
 ## 7. In code
 
 ```sql

@@ -254,7 +254,7 @@ The agent does not print the gate sentence while any of these holds:
    ([template](../../templates/WORKLOG.template.md)), creating the file when it is missing,
    in every flow: the **date**, the owner's **words quoted literally** (translated after
    the quote when another language), the channel, and what was approved (artifact and
-   state). In spec mode the spec's status becomes `approved`, with the date.
+   state). In spec mode the spec's status becomes `approved`, with the date. A case that keeps an event log then records one [`go.given`](../evaluate-harness/references/event-log.md#the-four-lines-a-session-records) line.
 4. **A plan carried by a decision round** ([EK#26](../../DECISIONS.md)): its go is asked on
    a line of its own in the round's batch and logged with the round's answer - one WORKLOG
    row that cites the round, quotes the owner's answer once and lists the premises as

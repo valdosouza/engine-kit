@@ -100,7 +100,9 @@ Reading it, with the noise bands of the baseline - 0.06 on Q, 30 on C:
 
 1. **Tag** the last sessions of one task kind with their kind and harness version from the
    records; write the baseline traces (at least 10); check two by hand against their
-   sessions.
+   sessions. A case that keeps an [event log](event-log.md) writes them with
+   [the tracer](trace-and-score.md#the-tracer-that-is-built); sessions older than the log
+   are traced by hand, from the records.
 2. **Decide** with the owner: the weights, the minimum sessions per variant, the noise
    rule, the cost source - one numbered decision, before any candidate is scored.
 3. **Pick one candidate** with a hypothesis and a deadline - the clearest method change in

@@ -615,6 +615,7 @@ def start(pf, target, expected, since):
               'the owner.' % target)
         return 3
     print('IN RESOLUTION: %s marked since %s.' % (target, rec['since']))
+    pf.say_session(rec['session'])
     pf.event('impediment.taken', proj, item, rec['session'],
              {'stamp': expected, 'queue': since, 'position': d.get('pos'), 'kind': d.get('kind'), 'tab': d.get('tab'),
               'days_open': qc.days_between(d.get('since'), pf.today), 'holds': len(d.get('holds') or []),

@@ -4,6 +4,8 @@ with --dry-run, and never at the cost of the run."""
 
 import json
 import os
+import subprocess
+import sys
 import unittest
 
 from helpers import Scratch, git_commit_all, git_init, have, make_kb, run_json, run_text, write
@@ -76,6 +78,22 @@ class Events(Scratch):
         result = json.loads(out[out.index('{'):])                       # the note went to stderr; the result is whole
         self.assertEqual([(c['name'], c['status']) for c in result['checks']],
                          [(c['name'], c['status']) for c in clean['checks']])
+
+    def test_the_tracer_reads_the_closing_into_a_trace(self):
+        code, r = run_json(['--root', self.kb, '--level', '1', '--events', self.log, '--session', 's1',
+                            '--project', 'ORD', '--outcome', 'partial', '--kind', 'change'])
+        self.assertEqual(code, 0)
+        tracer = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                              'events', 'trace.py')
+        p = subprocess.run([sys.executable, '-I', tracer, self.log], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        with open(self.path('eval', 'traces.jsonl'), encoding='ascii') as fh:
+            (trace,) = [json.loads(x) for x in fh.read().splitlines()]
+        self.assertEqual((trace['session'], trace['project'], trace['outcome'], trace['kind']),
+                         ('s1', 'ORD', 'partial', 'change'))
+        ran = dict((c['name'], c['status'] == 'ok') for c in r['checks'] if c['status'] in ('ok', 'findings'))
+        self.assertTrue(ran)
+        self.assertEqual(trace['checks'], ran)                           # a check that did not run is left out
 
     def test_an_outcome_outside_the_list_is_usage(self):
         code, out = run_text(['--root', self.kb, '--events', self.log, '--outcome', 'fine'])

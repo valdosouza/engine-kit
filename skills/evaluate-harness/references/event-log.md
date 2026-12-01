@@ -4,7 +4,8 @@
 
 Companion of [the evaluate-harness skill](../SKILL.md), section 1 (technique T146).
 **Design - never run in a real case.** The writer, the three queues, the comparison of two
-measures of the trees, the close script, the suite run and the build are built and tested
+measures of the trees, the close script, the suite run, the build, the four lines a
+session records and the tracer that reads the log are built and tested
 ([`runtime/events`](../../../runtime/events/README.md)); no case has kept a log yet,
 so every type, field and number below is a proposal for the first run to confirm or
 correct.
@@ -62,9 +63,10 @@ beside the traces and outside the kit.
 
 **The session.** A queue's `--start` mints the id - the minute and what it works on - and
 keeps it in the lock; `--check` and `--release` read it there, so every line of one session
-carries the same id without anybody passing it. A fact recorded outside a queue takes
-`--session` when the session knows its id; without one the field is left out (proposal: the
-tracer then joins such lines by project, item and day).
+carries the same id without anybody passing it. Given the log, `--start` also prints the id
+(`Session: ...`), for the lines the session records itself. A fact recorded outside a queue
+takes `--session` when the session knows its id; without one the field is left out
+(proposal: the tracer then joins such lines by project, item and day).
 
 ## What each tool records
 
@@ -123,19 +125,65 @@ measures at once: the comparison runs under a lock file, and the one that finds 
 records nothing and leaves the state alone. A fact read off the tree takes the session
 that holds the lock on that work, when there is one.
 
-**Recorded by the session** - four facts happen in the conversation and pass through no
-script. The skill's own step runs `python runtime/events/events.py emit`:
+## The four lines a session records
 
-| Skill | Type | Data (proposal) |
+Four facts happen in the conversation and pass through no script: the session types the
+line, with `emit`, at the step of the skill where the fact is written down anyway. Only a
+case that keeps an event log does it (its `AGENTS.md` names the file); a case without one
+skips the step.
+
+| When | Type | Data |
 |---|---|---|
-| [`change-gate`](../../change-gate/references/batch-execution.md), the independent reader | `card.read` | findings per item (the six) and per class (`fix`, `suggest`, `ask`), accepted and refused, minutes, tokens |
-| `change-gate`, the yes | `go.given` | hours between the card ready and the yes |
-| [`delivery-gates`](../../delivery-gates/SKILL.md) | `gate.scored` | the first-pass score, the HIGH count, whether the work went back |
-| [`decision-rounds`](../../decision-rounds/SKILL.md) | `decision.answered` | the number of options, whether the chosen one was the recommended one, days the question waited |
+| [`change-gate`](../../change-gate/references/batch-execution.md#16-the-independent-reader-t138---before-the-yes): the findings of an independent reading were checked at their source and the card's State has its line | `card.read` | `reading` (1, or 2 when the card was read again), `findings`; per item of the request `coverage`, `decisions`, `prerequisites`, `collisions`, `runnable_test`, `gaps`; per class `fix`, `suggest`, `ask`; `accepted` (held at the source), `refused`, `blockers`; `minutes`, `tokens` |
+| [`change-gate`](../../change-gate/SKILL.md#step-4---stop-and-the-go-t28), step 4: the go was logged in the work log | `go.given` | `mode` (`plan`, `spec`, `test-first`, `card`), `hours` (from the artifact presented to the go), `presented` (times it went to the gate, this one included), `in_round` (asked on a line of a decision round), `in_batch` (the step was in the batch the owner had approved) |
+| [`delivery-gates`](../../delivery-gates/SKILL.md#the-gate-record): a pass was written in the gate record - one line per pass, the failed ones too | `gate.scored` | `gate` (`socratic`, `adversarial`, `walk`), `pass` (1 the first on this delivery or delta, 2 the re-score ...), `score`, `threshold`, `passed`, `findings`, `high` (HIGH and CRITICAL), `to_owner` (points that became a question), `probes`, `delta` (the pass ran on a later delta) |
+| [`decision-rounds`](../../decision-rounds/references/ids-and-registers.md#6-after-every-round): an answer became a row of the register - one line per question | `decision.answered` | `question` and `decision` (their ids), `round`, `options`, `recommended` (false is a divergence), `days` (the question waited), `assumption` (`ratified` or `overturned`, when the work had gone on as one), `reserved`, `by_round` (answered by one sentence for the whole round) |
 
-These four are the weakest lines of the log: a session that forgets the step leaves no
-line, and nothing checks the numbers it types. They stay a proposal until a case shows the
-lines agree with the records they summarize.
+```text
+python runtime/events/events.py emit <events file> card.read --session <id> --project acme-api --item ORD.E2.P3
+       --data reading=1 --data findings=4 --data coverage=1 --data prerequisites=2 --data gaps=1
+       --data fix=3 --data ask=1 --data accepted=3 --data refused=1 --data minutes=10
+python runtime/events/events.py emit <events file> go.given --session <id> --project acme-api --item ORD.E2.P3
+       --data mode=card --data hours=3 --data presented=1
+python runtime/events/events.py emit <events file> gate.scored --session <id> --project acme-api --item ORD.E2.P3
+       --data gate=adversarial --data pass=1 --data score=0.72 --data threshold=0.70 --data passed=false
+       --data findings=3 --data high=1
+python runtime/events/events.py emit <events file> decision.answered --session <id> --project acme-api
+       --data question=Q-ORD14 --data decision=ORD#9 --data round=2 --data options=3
+       --data recommended=false --data days=4
+```
+
+- **Every value is read from the record just written** - the card's State line, the work
+  log's row, the gate record, the decision row - never from memory. A number that record
+  does not carry is left out: `tokens` only when the harness reports them, `hours` and
+  `days` only when both dates are written.
+- **Ids, never words.** The line carries the ids of a question and of a decision; the
+  owner's words, the finding's text and the option's text stay in their records.
+- **`--session`** is the id the queue printed at `--start` (`Session: ...`, printed when
+  the queue is given the log); a session that started outside a queue leaves it out.
+- **`--item`** is the step of the tree the fact belongs to, when it has one.
+- **The writer checks the names and the kinds**: a field outside the type's list, a count
+  that is not a whole number, a score outside 0 to 1, a `mode` or a `gate` outside its
+  values is refused, and nothing is written. `go.given` always carries `mode`,
+  `gate.scored` always `gate`. `python runtime/events/events.py types <type>` prints the
+  list; the code is its one home, and a test holds this table to it.
+- **A refused or forgotten line never holds the work.** The go, the gate and the decision
+  stand on their own records; the log only counts them.
+
+These four stay the weakest lines of the log: a session that forgets the step leaves no
+line, and the writer checks a value's kind, not its truth. They stay a proposal until a
+case shows the lines agree with the records they summarize.
+
+## The tracer
+
+[`runtime/events/trace.py`](../../../runtime/events/README.md#the-tracer) adds the lines of
+each closed session up into one line of `traces.jsonl`, beside the log. **A session is what
+closes**: the trace hangs on the `session.closed` line - the one line every adoption level
+can write - and takes the lines that carry the session's id. A line with no id joins a
+session only when exactly one can take it (the same project, days that hold the line's
+day); otherwise it is in no trace, and the run says how many were left out. A session with
+no closing is not traced. Which field comes from which line, and what stays absent:
+[trace and score](trace-and-score.md#the-tracer-that-is-built).
 
 ## What it answers
 
@@ -157,13 +205,23 @@ trained on these lines does not, for a long time.
 2. The three queues - **built**.
 3. The comparison between two measures of the trees - **built**.
 4. The close script, the suite run and the build - **built**.
-5. The four lines a session records.
-6. The tracer of [trace and score](trace-and-score.md), reading the log.
+5. The four lines a session records - **built**: the writer checks their data, the three
+   skills carry the step.
+6. The tracer of [trace and score](trace-and-score.md), reading the log - **built**.
+
+Left, each with its own writer to build: the browser run, the guards and the memory index
+(the table of designed types above); and, past the log, the evaluator that scores the
+traces ([the skill](../SKILL.md), sections 2 to 4).
 
 ## Open, for the owner and the first case
 
-- **The session outside a queue**: `--session`, else absent (the proposal above), or an id
-  the tool derives from the working folder.
+- **The session outside a queue**: `--session`, else absent, and the tracer joins the line
+  by project and day when one session can take it (built as proposed). To confirm: how
+  many lines a real case leaves in no trace, and whether the id the tracer gives a session
+  known only by its closing is enough.
+- **The variant**: no line says which variant a session ran under; the tracer takes
+  `--variant` for the sessions of one run. Proposal for the first candidate: the closing
+  says it, so that the fact is written when it happens.
 - **The past**: the trees already carry dated progress lines, so `step.started`,
   `step.done` and the impediments can be written for the past, each marked
   `"rebuilt": true` in its data. It gives a first history at once; it runs in the case, by

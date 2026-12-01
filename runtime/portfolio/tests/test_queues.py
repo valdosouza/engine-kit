@@ -530,7 +530,9 @@ class Events(Tools):
 
     def test_without_the_option_nothing_is_recorded(self):
         stamp = self.portfolio().ordered()[0]['stamp']
-        self.assertEqual(self.run_(exec_queue, '--start', 'alpha:A.E1.P1', stamp, TODAY)[0], 0)
+        code, said = self.run_(exec_queue, '--start', 'alpha:A.E1.P1', stamp, TODAY)
+        self.assertEqual(code, 0)
+        self.assertNotIn('Session:', said)
         self.assertEqual(self.events(), [])
         self.assertNotIn('--events', self.prompts('exec-queue.html')[0] if self.prompts('exec-queue.html') else '')
 
@@ -541,7 +543,8 @@ class Events(Tools):
 
     def test_a_step_from_start_to_release(self):
         stamp = self.portfolio().ordered()[0]['stamp']
-        self.run_(exec_queue, '--events', self.log, '--start', 'alpha:A.E1.P1', stamp, TODAY)
+        said = self.run_(exec_queue, '--events', self.log, '--start', 'alpha:A.E1.P1', stamp, TODAY)[1]
+        self.assertIn('Session: %s (--session' % self.events()[0]['session'], said)   # for what the session records
         self.run_(exec_queue, '--events', self.log, '--check', 'alpha:A.E1.P1', stamp, TODAY)
         self.run_(exec_queue, '--events', self.log, '--check', 'alpha:A.E1.P1', '0000000000', TODAY)
         self.run_(exec_queue, '--events', self.log, '--release', 'alpha:A.E1.P1')

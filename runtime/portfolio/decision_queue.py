@@ -264,6 +264,7 @@ def start(pf, proj, expected, since):
               % proj)
         return 3
     print('IN DECISION: %s marked since %s (%d decisions).' % (proj, rec['since'], len(x['decisions'])))
+    pf.say_session(rec['session'])
     pf.event('decision.started', proj, None, rec['session'],
              {'stamp': expected, 'queue': since, 'position': x['pos'], 'decisions': len(x['decisions']),
               'waiting': len({r for dec in x['decisions'] for r in dec['below']}),

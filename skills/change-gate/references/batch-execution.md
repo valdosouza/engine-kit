@@ -145,6 +145,10 @@ checked at its source before it counts**:
   confirmed, what was refused.
 - The card changed its order, its scope or its "Where to change" after the reading -> read
   it again.
+- A case that keeps an event log records the reading once that State line is written: one
+  `card.read` line - the findings per item and per class, how many held, the minutes - read
+  from the line, counts only
+  ([the four lines a session records](../../evaluate-harness/references/event-log.md#the-four-lines-a-session-records)).
 
 One reading does not find everything: in the source case two readers of the same card found
 different defects, and a reading cost about ten minutes and some 200 thousand tokens - the
@@ -162,6 +166,9 @@ fitted to the card ([notices](../../../THIRD-PARTY-NOTICES.md)).
   for improvising): ask the owner for the card's yes, one question per message, saying what
   the card will do, what it will not, and what the independent reading changed and
   confirmed.
+- A case that keeps an event log records the yes: one `go.given` line with `mode=card`, and
+  `in_batch=true` when the yes was the batch's
+  ([the four lines a session records](../../evaluate-harness/references/event-log.md#the-four-lines-a-session-records)).
 
 ### 1.8 Execute with the card
 

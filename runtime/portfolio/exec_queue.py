@@ -265,6 +265,7 @@ def start(pf, ref, expected, since):
               % proj)
         return 3
     print('IN EXECUTION: %s marked since %s.' % (ref, rec['since']))
+    pf.say_session(rec['session'])
     x = next((r for r in pf.ordered() if r['ref'] == ref), None)
     if x:
         pf.event('step.started', proj, x['it']['id'], rec['session'],

@@ -334,7 +334,8 @@ original recognised by its bytes at the root and in `HISTORY/` while the copy is
 an owner's answer listed by path, an edited original a finding again, no twin without a
 frozen source; a document with its Scope line never read as a twin; the validator's full
 sweep given the same list plus the original; the event line (one per run, what the caller
-says and nothing else, never on a dry run, a broken log). Last run: 78 tests,
+says and nothing else, never on a dry run, a broken log, the tracer reading it into a
+trace). Last run: 79 tests,
 all passing, none skipped, on Windows 11 with Python 3.14, git 2.53,
 svn 1.14 and Windows PowerShell 5.1. Not run: Python 3.8 itself (the code keeps to its
 standard library), PowerShell 7, Linux and macOS.
