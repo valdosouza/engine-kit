@@ -5,7 +5,7 @@
 Older entries of [CHANGELOG.md](CHANGELOG.md), moved here on 2026-11-30 without a change
 of wording, newest first. New entries go to the changelog, never here.
 
-## Entries of 2026-10-21 to 2026-10-28 (written after 0.7.0, not released on their own)
+## Entries of 2026-10-21 to 2026-10-28 (written after 0.7.0, released with 0.8.0)
 
 - **Hygiene: nothing in the kit points at a case (2026-10-28)**, the owner's rule restated
   ("the kit is generic: nothing related to either case"). An audit beyond the deny-lists

@@ -7,6 +7,25 @@ Newest first. Every entry: what changed, why, and where the evidence came from
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.8.0] - 2026-12-01 - convergence, open source, the event log
+
+Everything the kit gained since the 0.7.0 consolidation, released under one number
+([EK#38](DECISIONS.md)); 1.0 stays reserved for the portability proof (EK#8). In the order
+it happened: the four waves that brought the register's techniques into the kit and the
+stages of the exit tests (2026-10-21 to 2026-10-28, in
+[CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md)); the convergence that recorded every known
+technique, the portfolio governance module and the publication as open source under the
+Apache License 2.0 (2026-11-15); the parity read against case zero's base (2026-11-30);
+and the event log with the tracer and the evaluator that read it (2026-12-01, `design`).
+The kit holds 35 skills, 13 agents, 17 runtime tool groups and 28 templates; the register
+lists 146 techniques, 145 in the kit and one partial (T100, the portability proof).
+
+A case that moves here from 0.7.0, or from a commit in between, reads the **Adopters:
+re-check** and **Case files to reshape** lists of the entries below and of the archived
+ones ([INSTALLATION.md](INSTALLATION.md#moving-to-a-newer-kit-version)).
+
 - **Hygiene read of the event-log entry (2026-12-01)**. The text the entry below brought
   (57 files, about 4,450 added lines: the design, the READMEs, the code's comments and
   messages, the tests' data) was read whole for what identifies a case beyond the
@@ -395,8 +414,9 @@ Newest first. Every entry: what changed, why, and where the evidence came from
     rows. The lines that strengthen an existing row stay `open` until the text lands.
   - `runtime/kit_lint.py` skips `_intake`. No skill, agent or other runtime file changed.
 
-Older entries - the ones written from 2026-10-21 to 2026-10-28 and the releases before
-0.7.0 - are in [CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md), unchanged.
+Older entries - the ones written from 2026-10-21 to 2026-10-28, which this release also
+carries, and the releases before 0.7.0 - are in
+[CHANGELOG-ARCHIVE.md](CHANGELOG-ARCHIVE.md), unchanged.
 
 ## [0.7.0] - 2026-10-21 — consolidation
 

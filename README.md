@@ -3,7 +3,7 @@
 **An open method for AI-assisted software work in software houses: the owner decides, the
 AI organizes and builds behind gates, and every lesson is kept.**
 
-**Version**: 0.7.0 - 35 skills, 13 agents, 17 runtime tool groups, 28 templates, 146 registered techniques
+**Version**: 0.8.0 - 35 skills, 13 agents, 17 runtime tool groups, 28 templates, 146 registered techniques
 **Scope**: method
 **License**: [Apache-2.0](LICENSE) - free to use, adapt and redistribute, commercially too
 
@@ -264,7 +264,7 @@ Your company's content - the case - never enters this repository
 
 ## Project status
 
-**0.7.0**, before 1.0. The technique register ([docs/TECHNIQUES.md](docs/TECHNIQUES.md))
+**0.8.0**, before 1.0. The technique register ([docs/TECHNIQUES.md](docs/TECHNIQUES.md))
 lists 146 techniques: 145 are in the kit, one is partial. That one is the **portability
 proof**: a whole cycle run with the kit alone on a project unrelated to the cases it came
 from. Version 1.0 is reserved for the release that passes it

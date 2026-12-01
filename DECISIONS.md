@@ -147,3 +147,11 @@ The owner's words, literally: "o kit podera ficar em no github em aberto, qualqu
 | # | Date | Decision | Why |
 |---|---|---|---|
 | 37 | 2026-11-15 | **The kit is open source under the Apache License 2.0, in its own public repository.** Anyone may use, adapt and redistribute it, commercially too, keeping the notices (`LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES.md`). The license grants no right to the kit's name or marks. What the author sells is the service around it - adoption, training, follow-up - not the material. **Revises EK#1 and EK#32**: the kit's home is its own repository (not a folder of a workspace repository), published on GitHub. Refines EK#34: the product for software houses is the open kit plus the paid service | Apache-2.0 is permissive like MIT, adds an explicit patent grant and says outright that it grants no trademark rights - the one protection an open method needs, since a competitor may also sell services on it. It is compatible with the MIT license of the outside kit whose techniques the kit adapted (checked: no text or code copied). The first publication waits for the owner's release word, after the human hygiene read (AGENTS.md) |
+
+## Version 0.8.0 (2026-12-01)
+
+The owner's words, literally: "prepare o release da versão 0.8.0". In English: prepare the release of version 0.8.0.
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| 38 | 2026-12-01 | **Version 0.8.0** for everything the kit gained since the 0.7.0 consolidation: the four waves and the exit-test stages, the convergence, the portfolio governance module, the publication as open source, the parity read against case zero's base, and the event log with its tracer and evaluator. **1.0.0 stays reserved** for the release that passes the portability proof (EK#8, unchanged). The release is cut as a tag `v0.8.0` on the commit that moves the version | EK#8 fixed 0.7.0 for the consolidation and reserved 1.0.0, and said nothing of the numbers between; an adopter pins a release tag ([INSTALLATION](INSTALLATION.md)), and the repository had none |
