@@ -10,7 +10,13 @@ it never copies them - and reads git or svn through the shared adapter
 [`registry/vcs.py`](../registry/vcs.py). Python 3.8+, standard library only. Nothing here
 knows a case: locations, folders, patterns and levels are configuration.
 
-It writes nothing itself. The generated decisions index, ledgers and memory index are
+It writes nothing itself, with one exception: when the case keeps an event log (`events`
+in the configuration, or `--events`), each run that is not a dry run appends one
+`session.closed` line to it - every check's status, the findings, the level, the number of
+work items and, only when the caller gives them, `--session`, `--outcome` and `--kind`
+([`runtime/events`](../events/README.md), T146, design). Counts and ids only; a log that
+cannot be written costs one line on stderr and changes neither the report nor the exit
+code. The generated decisions index, ledgers and memory index are
 written by the tools it calls (`--dry-run` asks them not to). It never commits, adds,
 reverts or writes to a tracker. **Warn-only by default** ([EK#6](../../DECISIONS.md)):
 findings are reported and the exit code stays 0; a blocking mode exists only as an explicit
@@ -31,6 +37,7 @@ option.
 python <kit>/runtime/close/close.py --root <kb-root> [--project <KEY>] [--ticket <ticket folder>]...
        [--config <file>] [--strict] [--vcs auto|git|svn] [--level 1|2|3] [--only a,b] [--skip a,b]
        [--dry-run] [--json] [--verbose]
+       [--events <file>] [--session <id>] [--outcome delivered|partial|abandoned|blocked] [--kind <kind>]
 ```
 
 - `--root` falls back to `KB_ROOT`, then the current folder.
@@ -250,6 +257,7 @@ depth and `*` for one name, and ignore case.
 | `svnClientIgnored` | `false` | svn only ([EK#17](../../DECISIONS.md)): `true` lists, as unversioned, the files that only the client's `global-ignores` hides, for the `scope` check, the root's `unversioned` entry and the registry tools (passed as `--svn-client-ignored`); the repository's ignore properties still apply. No effect on git |
 | `caseValues` | `[]` | Extra Scope values that mean `case` (a case key) - for the scope check and the validator; `validate-registry.ps1` run by hand reads them from here too (`-CaseValues` only overrides) |
 | `projects` | `_REGISTRY/PROJECTS.md` | The projects registry; when it does not exist, the registry tools say `n/a` |
+| `events` | `""` (none) | The case's event log, a path under the root or absolute: one `session.closed` line per run (`--events` overrides it) |
 | `workingCopies` | `[{"path": ".", "label": "knowledge base"}]` | Every working copy of the change for the `unversioned` check: `path`, `label`, optional `vcs`, optional `svnClientIgnored` (default: the top-level value; `false` keeps the client list for a copy where it hides only build output) |
 | `checks.<name>.level` | see the table above | `fix` (counts for strict) or `warn` (never changes the exit code) |
 | `checks.registries` | `validateRegistry: true`, `scopeAll: false`, `args: []`, `powershell: ""`, `projectsCheck: true` | `scopeAll` drops `-NoScope` (the validator then checks every document - the periodic sweep, not the per-task one - and gets `checks.scope.frozen` as `-FrozenPattern`); `args` go to the validator as they are; `powershell` names the executable (default `powershell` then `pwsh` on Windows, `pwsh` elsewhere). The validator runs at level 3 only |
@@ -325,8 +333,9 @@ default turned off; a changed frozen source a finding (`--strict` exits 1); the 
 original recognised by its bytes at the root and in `HISTORY/` while the copy is committed,
 an owner's answer listed by path, an edited original a finding again, no twin without a
 frozen source; a document with its Scope line never read as a twin; the validator's full
-sweep given the same list plus the original. Last run: 67 tests (14 retired-location rules,
-42 on git, 11 on svn), all passing, none skipped, on Windows 11 with Python 3.14, git 2.53,
+sweep given the same list plus the original; the event line (one per run, what the caller
+says and nothing else, never on a dry run, a broken log). Last run: 78 tests,
+all passing, none skipped, on Windows 11 with Python 3.14, git 2.53,
 svn 1.14 and Windows PowerShell 5.1. Not run: Python 3.8 itself (the code keeps to its
 standard library), PowerShell 7, Linux and macOS.
 

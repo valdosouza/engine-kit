@@ -34,6 +34,12 @@ It reuses the kit's tools and never copies them; git and svn are read through
 runtime/registry/vcs.py. It writes nothing itself: the generated decisions index, ledgers
 and memory index are written by those tools (--dry-run asks them not to).
 
+The one exception is the case's event log, when the case keeps one ("events" in the
+configuration, or --events): the run appends one line, `session.closed` - each check's
+status, the findings, the level and, when given, --outcome, --kind and --session
+(runtime/events). Counts and ids only; never with --dry-run; a log that cannot be written
+costs one line on stderr and changes nothing else.
+
 On svn, a file that only the client's global-ignores hides is invisible to the scope and
 unversioned checks unless "svnClientIgnored": true in the configuration (EK#17, off by
 default; a working copy may override it); the repository's ignore properties always apply.
@@ -46,6 +52,8 @@ Usage:
   python close.py [--root DIR] [--config FILE] [--strict] [--vcs auto|git|svn]
                   [--level 1|2|3] [--project KEY] [--ticket DIR]... [--only A,B] [--skip A,B]
                   [--dry-run] [--json] [--verbose]
+                  [--events FILE] [--session ID] [--outcome delivered|partial|abandoned|blocked]
+                  [--kind KIND]
 Exit codes: 0 clean, or findings while warn-only; 1 a finding at level "fix" with
 --strict; 2 usage or configuration error.
 
@@ -65,9 +73,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUNTIME = os.path.dirname(HERE)
 REGISTRY = os.path.join(RUNTIME, 'registry')
-for _path in (HERE, REGISTRY):
+EVENTS = os.path.join(RUNTIME, 'events')
+for _path in (HERE, REGISTRY, EVENTS):
     if _path not in sys.path:
         sys.path.insert(0, _path)
+import events as event_log  # noqa: E402  (runtime/events/events.py, the case's event log)
 import retired  # noqa: E402  (sibling module)
 import vcs  # noqa: E402  (runtime/registry/vcs.py, the shared read-only adapter)
 
@@ -94,6 +104,7 @@ FRONT_MATTER_MAX = 500  # lines; a longer or unclosed front matter is not skippe
 SKIP_DIRS = {'.git', '.svn', '.hg', 'node_modules', '__pycache__'}
 LEVELS = ('fix', 'warn')
 ADOPTION_LEVELS = (1, 2, 3)  # docs/ADOPTION-LEVELS.md: 1 Essential, 2 Governed, 3 Scale
+OUTCOMES = ('delivered', 'partial', 'abandoned', 'blocked')  # the event's outcome (evaluate-harness, the trace)
 CHECK_LEVEL = {'test-gate': 2, 'memory': 3}  # the earliest level of each check; the others are level 1
 VALIDATOR_LEVEL = 3  # validate-registry.ps1, the registry validator
 
@@ -106,6 +117,7 @@ DEFAULTS = {
     'svnClientIgnored': False,
     'caseValues': [],
     'projects': '_REGISTRY/PROJECTS.md',
+    'events': '',  # the case's event log (a path under the root, or absolute): one `session.closed` line per run
     'workingCopies': [{'path': '.', 'label': 'knowledge base'}],
     'checks': {
         'registries': {'level': 'fix', 'validateRegistry': True, 'scopeAll': False, 'args': [],
@@ -895,6 +907,24 @@ def parse_names(text):
     return names
 
 
+def record_event(root, cfg, args, close, results, strict, fix, exit_code):
+    """One `session.closed` line in the case's event log, when the case keeps one. Never with --dry-run;
+    a failure is one line on stderr (stdout may be the --json result)."""
+    path = args.events or cfg['events']
+    if not path or args.dry_run:
+        return
+    path = path if os.path.isabs(path) else os.path.join(root, path)
+    tickets = [os.path.basename(os.path.normpath(t)) for t in args.ticket]
+    data = {'outcome': args.outcome, 'kind': args.kind, 'level': close.level, 'mode': 'strict' if strict else 'warn',
+            'fix': fix, 'warn': sum(r.count('warn') for r in results), 'exit': exit_code,
+            'tickets': len(tickets) or None, 'checks': dict((r.name, r.status) for r in results)}
+    try:
+        event_log.emit(path, 'session.closed', session=args.session, project=args.project,
+                       item=tickets[0] if len(tickets) == 1 else None, tool='close', data=data)
+    except (ValueError, OSError) as exc:
+        print('events: session.closed not recorded - %s' % exc, file=sys.stderr)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='The mechanical checks of a closing, in one call (warn-only by default)')
     ap.add_argument('--root', default=os.environ.get('KB_ROOT') or '.',
@@ -914,6 +944,12 @@ def main(argv=None):
     ap.add_argument('--dry-run', action='store_true', help='the tools write no generated file')
     ap.add_argument('--json', action='store_true', help='print the result as JSON')
     ap.add_argument('--verbose', action='store_true', help='also print each tool\'s full output')
+    ap.add_argument('--events', help='the case\'s event log: the run appends one `session.closed` line '
+                                     '(default: configuration "events"; never with --dry-run)')
+    ap.add_argument('--session', help='the id of the session being closed, for the event')
+    ap.add_argument('--outcome', choices=OUTCOMES, help='how the work ended, for the event')
+    ap.add_argument('--kind', help='the task kind, from the case\'s short list (bug, change, analysis ...), '
+                                   'for the event')
     try:
         args = ap.parse_args(argv)
     except SystemExit as exc:
@@ -945,6 +981,7 @@ def main(argv=None):
     strict = args.strict or cfg['mode'] == 'strict'
     fix = sum(r.count('fix') for r in results)
     exit_code = 1 if strict and fix else 0
+    record_event(root, cfg, args, close, results, strict, fix, exit_code)
     if args.json:
         print(json.dumps({'root': root, 'vcs': close.kind(), 'config': config_path, 'mode': 'strict' if strict else 'warn',
                           'decision': cfg['decision'], 'level': close.level, 'dryRun': args.dry_run,

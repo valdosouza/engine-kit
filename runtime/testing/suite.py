@@ -32,12 +32,15 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+EVENTS = os.path.join(os.path.dirname(HERE), 'events')
+for _path in (HERE, EVENTS):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 import baseline as bl  # noqa: E402
 import claims as cl  # noqa: E402
 import decide as dc  # noqa: E402
+import events as event_log  # noqa: E402  (runtime/events/events.py, the case's event log)
 import proposal as pr  # noqa: E402
 import runner as rn  # noqa: E402
 from vcsops import VcsError, WorkingCopy, parse_time, run as vrun  # noqa: E402
@@ -46,6 +49,7 @@ DEFAULT_BLOCKED = (r'(?i)unauthori[sz]ed|authentication failed|not logged in|log
                    r'|\b401\b|\b403\b|insufficient.quota|usage.limit|rate.limit|\b429\b')
 DEFAULTS = {
     'version': 1, 'line': '', 'workingCopy': '.', 'vcs': 'auto', 'me': '', 'machine': '', 'stateDir': '',
+    'events': '',  # the case's event log (relative to this file's folder, or absolute): `run` appends `suite.ran`
     'suite': {'name': 'suite', 'command': [], 'shell': False, 'cwd': '.', 'env': {}, 'timeoutSec': 1800,
               'requires': [], 'busyWaitSec': 300, 'marker': '', 'headRef': '',
               'results': {'format': 'junit', 'path': '', 'checkDeclared': True, 'regex': {}},
@@ -123,6 +127,8 @@ def load_config(path, me=None, state_dir=None):
     cfg['line'] = cfg['line'] or s['name']
     cfg['machine'] = cfg['machine'] or socket.gethostname()
     cfg['configDir'] = base
+    if cfg['events']:
+        cfg['events'] = os.path.abspath(os.path.join(base, os.path.expanduser(os.path.expandvars(cfg['events']))))
     cfg['workingCopy'] = os.path.abspath(os.path.join(base, os.path.expandvars(cfg['workingCopy'])))
     s['cwd'] = os.path.abspath(os.path.join(cfg['workingCopy'], s['cwd']))
     shared = dict((k, s[k]) for k in rn.PART_KEYS)
@@ -341,8 +347,34 @@ def report_split(cfg, result, mode):
     return cmp
 
 
+def seconds_of(result):
+    try:
+        return int((parse_time(result['finishedAt']) - parse_time(result['startedAt'])).total_seconds())
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def record_run(cfg, args, result):
+    """One `suite.ran` line in the case's event log, when the case keeps one ("events", or --events): the
+    counts, the status, the seconds and the commit - never a test's name. It never fails the run."""
+    path = getattr(args, 'events', None) or cfg['events']
+    if not path:
+        return
+    counts = result.get('counts') or {}
+    commit = (result.get('wc') or {}).get('commit_id')
+    data = dict((k, counts.get(k)) for k in rn.COUNT_KEYS)
+    data.update({'status': result.get('status'), 'seconds': seconds_of(result), 'line': cfg['line'],
+                 'suite': cfg['suite']['name'],
+                 'commit': str(commit)[:40] if commit else None, 'parts': len(result.get('parts') or []) or None,
+                 'partial': bool(result.get('partial')), 'timed_out': bool(result.get('timedOut')),
+                 'expect_red': bool(args.expect_red)})
+    event_log.try_emit(os.path.abspath(path), 'suite.ran', session=getattr(args, 'session', None), tool='suite',
+                       data=data)
+
+
 def cmd_run(cfg, wc, args):
     result = do_run(cfg, wc, args.out, args.log, expected_from(args), args.expect_red or ())
+    record_run(cfg, args, result)
     print_details(result)
     report_split(cfg, result, 'warn')  # the suite gate reads the split; the run itself never records
     if args.expect_red:
@@ -870,6 +902,9 @@ def build_parser():
     ap.add_argument('--config', required=True, help='testing.json of the suite and line')
     ap.add_argument('--me', help='this machine\'s VCS user (overrides the config)')
     ap.add_argument('--state-dir', help='per-machine state folder of the line (overrides the config)')
+    ap.add_argument('--events', help='the case\'s event log: `run` appends one `suite.ran` line (overrides the '
+                                     'config "events"; runtime/events)')
+    ap.add_argument('--session', help='the id of the session that runs the suite, for the event')
     sub = ap.add_subparsers(dest='command')
     sub.required = True
 

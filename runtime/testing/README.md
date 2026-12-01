@@ -34,7 +34,7 @@ copy; publishing a proposal and promoting it are a human's commits. Every door s
 ## Commands
 
 ```text
-python suite.py --config <testing.json> [--me USER] [--state-dir DIR] <command> ...
+python suite.py --config <testing.json> [--me USER] [--state-dir DIR] [--events FILE] [--session ID] <command> ...
   run [--out F] [--log F] [--expect-red TEST]... [--before N|PART=N] [--added ..] [--replaced ..]
   baseline record [--result suite.json] [--source NAME]
   baseline compare [--result suite.json] [--json]
@@ -73,6 +73,13 @@ One file per suite and line, versioned by the case (start from
 except where the table says the working copy. Keys starting with `_` are notes.
 `<stateDir>/local.json` (same shape) overrides it per machine; `--me` and `--state-dir`
 win over both.
+
+**The event log.** When the case keeps one (`"events"` in the configuration, relative to
+the file, or `--events`), every `run` appends one `suite.ran` line: the status, the five
+counts, the seconds, the commit, the line and the suite's name, whether parts were left
+out, whether it timed out - never a test's name ([`runtime/events`](../events/README.md),
+T146, design). `--session` names the session. A log that cannot be written costs one
+printed line; the run's exit code does not change.
 
 | Key | Default | Meaning |
 |---|---|---|

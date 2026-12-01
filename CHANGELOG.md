@@ -12,7 +12,7 @@ Newest first. Every entry: what changed, why, and where the evidence came from
   New technique, in module M8 beside `evaluate-harness`: the tool that measured a fact
   appends one JSON line when it happens - counts and pointers, never content.
   - **New runtime group `runtime/events/`**: `events.py` (`emit`, `check`, `types`; as a
-    module `emit()` and `try_emit()`, which never fails its caller), 12 tests. It refuses
+    module `emit()` and `try_emit()`, which never fails its caller), 13 tests. It refuses
     an unknown type, a text over 80 characters and a file inside the kit.
   - **The trees write it**: new `runtime/portfolio/tree_events.py`. Every measure taken
     with `--events` (`check_tree.py`, the board, a queue) is compared with the one
@@ -29,9 +29,17 @@ Newest first. Every entry: what changed, why, and where the evidence came from
   - **The design**: `skills/evaluate-harness/references/event-log.md` - the rules, the
     line, what each tool records (built, designed, recorded by the session), the
     questions it answers, the order of building and three points left open for the owner.
+  - **The closing, the suite and the build write it**: `close.py` appends `session.closed`
+    (each check's status, the findings; `--outcome`, `--kind` and `--session` only when
+    the caller gives them; never on a dry run); `suite.py run` appends `suite.ran` (the
+    counts, the seconds, the commit - never a test's name); `build.ps1 -Events` appends
+    `build.ran` through the Python writer, so a machine without Python records none and
+    says so. New configuration key `events` in `close.json` and `testing.json`; new
+    `--text` in `events.py emit` (a value never read as a number). 7 + 3 + 1 new tests,
+    12 new checks in the build's PowerShell tests.
   - **Honest labels**: built and tested, never kept by a case, hence `design`. The other
-    writers (the close script, the suite, the build, the four lines a session records)
-    are named and not built.
+    writers (the browser run, the guards, the memory index, the four lines a session
+    records) are named and not built.
   - Register: 146 techniques, 145 in the kit; 17 runtime groups. `evaluate-harness`,
     `portfolio-governance` and the READMEs point to it.
   - **Case files to reshape**: none. A case that wants the log passes `--events` when it

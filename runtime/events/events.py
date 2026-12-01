@@ -9,12 +9,13 @@ without anybody parsing prose.
 
 Usage:
   python events.py emit  <file> <type> [--session S] [--project P] [--item I] [--tool T]
-                         [--source PATH] [--data key=value ...] [--at ISO]
+                         [--source PATH] [--data key=value ...] [--text key=value ...] [--at ISO]
   python events.py check <file>
   python events.py types
 
   emit    appends one event. A value of --data is read as JSON when it parses (3, true,
-          [1,2]) and as text otherwise. Refused: an unknown type (a case's own types start
+          [1,2]) and as text otherwise; a value of --text is always text (a line named
+          2.1 stays "2.1"). Refused: an unknown type (a case's own types start
           with "x."), a text longer than 80 characters or with a line break, a nested
           object deeper than one level - the log carries counts and pointers, no content
   check   reads every line: the envelope, the type, the data. Prints the counts per type
@@ -69,12 +70,12 @@ TYPES = {
     'impediment.resolved': ('runtime/portfolio/tree_events.py, a measure against the one before', 'built'),
     'finding.recorded': ('runtime/portfolio/tree_events.py, a measure against the one before', 'built'),
     'change_request.opened': ('runtime/portfolio/tree_events.py, a measure against the one before', 'built'),
-    'suite.ran': ('runtime/testing', 'designed'),
-    'build.ran': ('runtime/build', 'designed'),
+    'suite.ran': ('runtime/testing/suite.py run', 'built'),
+    'build.ran': ('runtime/build/build.ps1', 'built'),
     'browser.verified': ('runtime/browser', 'designed'),
     'guard.fired': ('runtime/guards', 'designed'),
     'encoding.repaired': ('runtime/guards/codepage.py', 'designed'),
-    'session.closed': ('runtime/close/close.py', 'designed'),
+    'session.closed': ('runtime/close/close.py', 'built'),
     'claim.recorded': ('runtime/memory_index.py', 'designed'),
     'card.read': ('the session, by `emit`: the independent reader of change-gate', 'designed'),
     'go.given': ('the session, by `emit`: the yes of change-gate', 'designed'),
@@ -264,7 +265,7 @@ def read(path):
             yield n, obj, problems_of(obj)
 
 
-def parse_data(pairs):
+def parse_data(pairs, texts=None):
     data = {}
     for pair in pairs or []:
         if '=' not in pair:
@@ -274,13 +275,18 @@ def parse_data(pairs):
             data[key.strip()] = json.loads(text)
         except ValueError:
             data[key.strip()] = text
+    for pair in texts or []:
+        if '=' not in pair:
+            raise ValueError('--text takes key=value, got "%s"' % pair)
+        key, text = pair.split('=', 1)
+        data[key.strip()] = text
     return data
 
 
 def cmd_emit(args):
     try:
         obj = emit(args.file, args.type, session=args.session, project=args.project, item=args.item,
-                   tool=args.tool or 'emit', data=parse_data(args.data), source=args.source, at=args.at)
+                   tool=args.tool or 'emit', data=parse_data(args.data, args.text), source=args.source, at=args.at)
     except ValueError as exc:
         print('REFUSED: %s' % exc)
         return 1
@@ -334,6 +340,7 @@ def main(argv=None):
     p.add_argument('--tool', help='who records it (default "emit")')
     p.add_argument('--source', help='the record the fact was taken from: a path of the case')
     p.add_argument('--data', action='append', metavar='KEY=VALUE', help='one number, boolean, short text or list')
+    p.add_argument('--text', action='append', metavar='KEY=VALUE', help='one short text, never read as a number')
     p.add_argument('--at', help='ISO date and time (default: now)')
     p = sub.add_parser('check', help='read every line and count the events per type')
     p.add_argument('file')

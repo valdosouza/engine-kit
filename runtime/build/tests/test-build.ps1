@@ -183,6 +183,33 @@ Check ($rc -eq 0 -and $before -eq $after -and $LASTOUT -match 'dry run') 'dry ru
 $rc = Run @('-Projects', $projects, '-List')
 Check ($rc -eq 0 -and $LASTOUT -match 'svc-warn' -and $LASTOUT -match '2\.1') 'list'
 
+Section 'the event log: one build.ran line, counts only'
+$eventLog = Join-Path $S 'eval\events.jsonl'
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    $rc = Run @('-Projects', $projects, '-Project', 'svc-warn', '-Overlay', $overlay, '-Events', $eventLog, '-Session', 's1')
+    $sm = Summary 'main' 'svc-warn'
+    Check ($rc -eq 0) 'exit 0 with -Events' "rc=$rc"
+    Check (Test-Path -LiteralPath $eventLog) 'the log was written' $global:LASTOUT
+    $evLines = @(Get-Content -LiteralPath $eventLog -Encoding ASCII)
+    Check ($evLines.Count -eq 1) 'one line per run' "lines=$($evLines.Count)"
+    $ev = $evLines[0] | ConvertFrom-Json
+    Check ($ev.type -eq 'build.ran' -and $ev.tool -eq 'build' -and $ev.session -eq 's1') 'type, tool and session'
+    Check ($ev.data.build -eq 'svc-warn' -and $ev.data.line -eq 'main' -and $ev.data.verdict -eq $sm.verdict) 'build, line and verdict' ($evLines[0])
+    Check ($ev.data.warnings -eq $sm.counts.warnings -and $ev.data.errors -eq $sm.counts.errors -and $ev.data.hints -eq $sm.counts.hints) 'the counts of the summary'
+    Check ($ev.data.overlay -eq $true) 'overlay true'
+    Check (-not ($evLines[0] -match [regex]::Escape($code.Replace('\', '/'))) -and -not ($evLines[0] -match 'summary\.json')) 'no machine path in the line'
+    $rc = Run @('-Projects', $projects, '-Project', 'svc-error', '-Events', $eventLog)
+    Check ($rc -eq 1) 'a broken build keeps exit 1 with -Events' "rc=$rc"
+    $evLines = @(Get-Content -LiteralPath $eventLog -Encoding ASCII)
+    Check ($evLines.Count -eq 2 -and ($evLines[1] | ConvertFrom-Json).data.verdict -eq 'BROKEN') 'the broken build is recorded too'
+    $blocked = Join-Path $S 'a-file'; Set-Content -LiteralPath $blocked -Value 'x' -Encoding ASCII
+    $rc = Run @('-Projects', $projects, '-Project', 'svc-clean', '-Events', (Join-Path $blocked 'events.jsonl'))
+    Check ($rc -eq 0) 'a log that cannot be written never fails the build' "rc=$rc"
+    Check ($global:LASTOUT -match 'events: build.ran not recorded') 'and one line says so' $global:LASTOUT
+} else {
+    Write-Host '  SKIP python is not on the PATH: -Events is not exercised on this machine' -ForegroundColor Yellow
+}
+
 Section 'every summary keeps the summary.schema.json contract (key sets, verdict)'
 $schema = Get-Content -LiteralPath $schemaFile -Raw -Encoding UTF8 | ConvertFrom-Json
 function Names($o) { if ($null -eq $o) { return @() }; return @($o.PSObject.Properties | ForEach-Object { $_.Name }) }

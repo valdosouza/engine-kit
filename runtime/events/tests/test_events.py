@@ -122,6 +122,16 @@ class Command(Case):
         self.assertEqual(line['data'], {'fix': 3, 'accepted': True, 'by_item': [1, 0, 2, 0, 0, 1], 'class': 'suggest'})
         self.assertEqual((line['tool'], line['at']), ('emit', '2026-03-20T10:42:00'))
 
+    def test_text_is_never_read_as_a_number(self):
+        code, out = run(['emit', self.log, 'build.ran', '--data', 'line=2.1', '--text', 'verdict=CLEAN'])
+        self.assertEqual(code, 0, out)
+        code, out = run(['emit', self.log, 'build.ran', '--text', 'line=2.1', '--text', 'flag=true'])
+        self.assertEqual(code, 0, out)
+        first, second = self.lines()
+        self.assertEqual(first['data'], {'line': 2.1, 'verdict': 'CLEAN'})
+        self.assertEqual(second['data'], {'line': '2.1', 'flag': 'true'})
+        self.assertEqual(run(['emit', self.log, 'build.ran', '--text', 'novalue'])[0], 1)
+
     def test_emit_refusals(self):
         code, out = run(['emit', self.log, 'card.read', '--data', 'note=' + 'y' * 90])
         self.assertEqual(code, 1, out)

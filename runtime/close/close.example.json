@@ -11,6 +11,8 @@
   "_svnClientIgnored": "svn only (EK#17): true lists, as unversioned, the files that only the svn client's global-ignores hides, so the scope and unversioned checks see them; the repository's svn:ignore / svn:global-ignores still apply. A workingCopies entry may set its own \"svnClientIgnored\".",
   "caseValues": ["acme"],
   "projects": "_REGISTRY/PROJECTS.md",
+  "events": "",
+  "_events": "the case's event log, when it keeps one (runtime/events): a path under the root, for example \"_EVAL/events.jsonl\" - each run appends one session.closed line",
   "workingCopies": [
     { "path": ".", "label": "knowledge base" },
     { "path": "../orders-app", "label": "application" },

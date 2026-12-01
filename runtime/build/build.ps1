@@ -12,7 +12,7 @@
 # Usage:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Projects <case>\build\projects.json -List
 #   powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -Projects <file> -Project <id> [-Line <line>]
-#       [-Overlay <dir>] [-EnvFile <file>] [-DryRun]
+#       [-Overlay <dir>] [-EnvFile <file>] [-DryRun] [-Events <file>] [-Session <id>]
 #
 # -Projects  the case's projects file (format: projects.example.json, README.md)
 # -Project   the registered build to run; -Line picks its line when the id is registered
@@ -21,6 +21,11 @@
 #            the same name (a per-client overlay); only for builds with overlaySupported
 # -EnvFile   the per-machine roots (default: build.env.json next to the projects file)
 # -DryRun    resolves everything and prints the plan; runs nothing, writes nothing
+# -Events    the case's event log (a .jsonl file outside the kit): the run appends one
+#            `build.ran` line - the verdict, the counts, the seconds - through the kit's
+#            runtime/events/events.py. It needs Python on the PATH; without it, or when the
+#            log cannot be written, one line says so and the build's result stands.
+#            -Session names the session that ran the build, for that line
 #
 # Exit codes: 0 compiled (verdict CLEAN or SUFFICIENT), 1 BROKEN, 2 usage or configuration
 # error - nothing was built (no env file, unknown build, required path missing, output
@@ -34,7 +39,9 @@ param(
     [string]$Overlay = '',
     [string]$EnvFile = '',
     [switch]$List,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [string]$Events = '',
+    [string]$Session = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -434,5 +441,29 @@ foreach ($b in $byCode) { Write-Host ("  {0,-10} {1,5}{2}" -f $b.code, $b.count,
 if ($unparsed.Count -gt 0) { Write-Host "WARN $($unparsed.Count) unparsed line(s) look like diagnostics - see unparsedSuspect" -ForegroundColor Yellow }
 Write-Host "log     : $logFile"
 Write-Host "summary : $summaryFile"
+
+# One `build.ran` line in the case's event log, when the caller keeps one: counts and ids only, no
+# diagnostic text and no machine path. The writer is the kit's events.py, which also refuses content.
+if ($Events) {
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
+    if (-not $py) {
+        Write-Host 'events: build.ran not recorded - python is not on the PATH'
+    } else {
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        $ev = @('-I', (Join-Path $kitRoot 'runtime\events\events.py'), 'emit', $Events, 'build.ran', '--tool', 'build',
+            '--text', "build=$Project", '--text', "line=$lineName", '--text', "verdict=$verdict",
+            '--data', "errors=$nErr", '--data', "warnings=$nWarn", '--data', "hints=$nHint", '--data', "risky=$nRisky",
+            '--data', "unparsed=$($unparsed.Count)", '--data', "silencers=$(@($silencers).Count)",
+            '--data', ('seconds=' + ([double]$summary.seconds).ToString($inv)), '--data', "exit=$rc",
+            '--data', $(if ($vars['overlay']) { 'overlay=true' } else { 'overlay=false' }))
+        if ($Session) { $ev += @('--session', $Session) }
+        try {
+            $ErrorActionPreference = 'Continue'
+            $evOut = (& $py.Source @ev 2>&1 | Out-String).Trim()
+            if ($LASTEXITCODE -ne 0) { Write-Host "events: build.ran not recorded - $evOut" }
+        } catch { Write-Host "events: build.ran not recorded - $($_.Exception.Message)" }
+    }
+}
 if ($verdict -eq 'BROKEN') { exit 1 }
 exit 0

@@ -65,6 +65,50 @@ class Cli(Scratch):
         with open(self.path(state, 'state.json'), encoding='utf-8') as fh:
             return json.load(fh)
 
+    # ------------------------------------------------------------ the event log
+    def events(self, log):
+        if not os.path.exists(log):
+            return []
+        with open(log, 'rb') as fh:
+            return [json.loads(x) for x in fh.read().decode('ascii').splitlines()]
+
+    def test_run_appends_one_event_when_the_case_keeps_a_log(self):
+        log = self.path('eval', 'events.jsonl')
+        self.assertEqual(self.run_cli('run')[0], 0)
+        self.assertEqual(self.events(log), [])                       # no log, no line
+        code, out = self.run_cli('--events', log, '--session', 's1', 'run')
+        self.assertEqual(code, 0, out)
+        (event,) = self.events(log)
+        self.assertEqual((event['type'], event['tool'], event['session']), ('suite.ran', 'suite', 's1'))
+        data = event['data']
+        self.assertEqual((data['status'], data['found'], data['passed'], data['failed'], data['errors']),
+                         ('passed', 2, 2, 0, 0))
+        self.assertEqual((data['line'], data['partial'], data['timed_out'], data['expect_red']),
+                         ('main', False, False, False))
+        self.assertIsInstance(data['seconds'], int)
+        self.assertTrue(data['commit'])
+
+    def test_a_red_run_is_recorded_with_its_counts_and_never_a_test_name(self):
+        log = self.path('eval', 'events.jsonl')
+        self.spec(ONE_RED, exit=4)
+        code, out = self.run_cli('--events', log, 'run')
+        self.assertEqual(code, 4, out)
+        (event,) = self.events(log)
+        self.assertEqual((event['data']['status'], event['data']['failed']), ('failed', 1))
+        with open(log, encoding='ascii') as fh:
+            self.assertNotIn('subtracts', fh.read())
+
+    def test_the_configuration_names_the_log_and_a_broken_log_never_fails_the_run(self):
+        cfg = self.config('events.json', events='eval/from-config.jsonl')
+        self.assertEqual(self.run_cli('run', cfg=cfg)[0], 0)
+        self.assertEqual(len(self.events(self.path('eval', 'from-config.jsonl'))), 1)
+        blocked = self.path('a-file')
+        with open(blocked, 'w') as fh:
+            fh.write('x')
+        code, out = self.run_cli('--events', os.path.join(blocked, 'events.jsonl'), 'run')
+        self.assertEqual(code, 0, out)
+        self.assertIn('events: suite.ran not recorded', out)
+
     # ------------------------------------------------------------ configuration
     def test_a_state_folder_inside_the_working_copy_is_refused(self):
         bad = config(self.path('bad.json'), 'wc', 'wc/.state', self.path('spec.json'), self.results)

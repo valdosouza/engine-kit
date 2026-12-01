@@ -11,8 +11,8 @@ The whole design - every type, what each tool records and in which order the res
 
 | File | What it does | Inputs | Example | Technique |
 |---|---|---|---|---|
-| [`events.py`](events.py) | Appends one event (`emit`), checks a whole log (`check`), lists the known types (`types`); as a module, `emit()` raises on a refusal and `try_emit()` never raises | a log file of the case, a type, `--session`, `--project`, `--item`, `--tool`, `--source`, `--data key=value`, `--at` | below | T146 |
-| [`tests/`](tests/test_events.py) | 12 unittest tests: the envelope and the append, the harness line, what the log refuses, the types, never inside the kit, `try_emit`, the helpers, the command line, isolated mode | - | `python -m unittest discover -s runtime/events/tests -p "test_*.py"` | - |
+| [`events.py`](events.py) | Appends one event (`emit`), checks a whole log (`check`), lists the known types (`types`); as a module, `emit()` raises on a refusal and `try_emit()` never raises | a log file of the case, a type, `--session`, `--project`, `--item`, `--tool`, `--source`, `--data key=value`, `--text key=value`, `--at` | below | T146 |
+| [`tests/`](tests/test_events.py) | 13 unittest tests: the envelope and the append, the harness line, what the log refuses, the types, never inside the kit, `try_emit`, the helpers, the command line, isolated mode | - | `python -m unittest discover -s runtime/events/tests -p "test_*.py"` | - |
 
 Python 3.8+, standard library only; runs under `python -I`.
 
@@ -20,7 +20,7 @@ Python 3.8+, standard library only; runs under `python -I`.
 
 ```text
 python runtime/events/events.py emit  <file> <type> [--session S] [--project P] [--item I] [--tool T]
-                                      [--source PATH] [--data key=value ...] [--at ISO]
+                                      [--source PATH] [--data key=value ...] [--text key=value ...] [--at ISO]
 python runtime/events/events.py check <file>
 python runtime/events/events.py types
 ```
@@ -31,7 +31,7 @@ python runtime/events/events.py emit <kb>/_EVAL/events.jsonl card.read --project
 ```
 
 - A `--data` value is read as JSON when it parses (`3`, `true`, `[1,2]`) and as text
-  otherwise.
+  otherwise; a `--text` value is always text, so a line named `2.1` stays `"2.1"`.
 - `check` prints the count per type and the number of sessions, and names every wrong line.
 - Exit codes: `0` done; `1` a refused event (`emit`) or a wrong line (`check`); `2` usage
   (a missing file, a log that cannot be written).
@@ -61,7 +61,10 @@ The tools of [`runtime/portfolio`](../portfolio/README.md#the-event-log), with
 `--events <file>`: every measure of the trees records what changed since the one before
 (six types, from `step.rung_changed` to `change_request.opened`), and the three queues
 record the acts of their sessions (nine types, from `step.started` to
-`impediment.released`). A session
+`impediment.released`). The close script records `session.closed`
+([`runtime/close`](../close/README.md)), a suite run `suite.ran`
+([`runtime/testing`](../testing/README.md)) and a build `build.ran`
+([`runtime/build`](../build/README.md), through this writer: it needs Python). A session
 records the four conversation facts (`card.read`, `go.given`, `gate.scored`,
 `decision.answered`) with `emit`. The other tools are designed, not built: `types` shows
 which is which.

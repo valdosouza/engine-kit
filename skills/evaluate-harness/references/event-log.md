@@ -3,8 +3,8 @@
 **Scope**: method
 
 Companion of [the evaluate-harness skill](../SKILL.md), section 1 (technique T146).
-**Design - never run in a real case.** The writer, the three queues and the comparison of
-two measures of the trees are built and tested
+**Design - never run in a real case.** The writer, the three queues, the comparison of two
+measures of the trees, the close script, the suite run and the build are built and tested
 ([`runtime/events`](../../../runtime/events/README.md)); no case has kept a log yet,
 so every type, field and number below is a proposal for the first run to confirm or
 correct.
@@ -74,7 +74,8 @@ started, it checked, it released). So a step closed outside every queue is still
 log, and no fact is counted twice.
 
 **Built** - the comparison of two measures and the three queues of
-[`runtime/portfolio`](../../../runtime/portfolio/README.md#the-event-log):
+[`runtime/portfolio`](../../../runtime/portfolio/README.md#the-event-log), then the close
+script, the suite run and the build:
 
 | Tool | Moment | Type | Data |
 |---|---|---|---|
@@ -93,17 +94,25 @@ log, and no fact is counted twice.
 | `dependency_queue.py` | `--start` | `impediment.taken` | `stamp`, `queue`, `position`, `kind` (the next-step type), `tab`, `days_open`, `holds`, `critical` |
 | | `--check` | `impediment.checked` | `answer` (`OPEN`, `CHANGED`, `WAITS ANOTHER`, `RESOLVED`), `holds`; on `RESOLVED`: `days_open`, `minutes`, `ready_now` (steps it freed) |
 | | `--release`, or the generation that finds it resolved | `impediment.released` | `resolved`, `minutes`, `pruned` |
+| [`close.py`](../../../runtime/close/README.md) | every run that is not a dry run | `session.closed` | `checks` (each check's status), `fix`, `warn`, `exit`, `level`, `mode`, `tickets`; `outcome` and `kind` only when the caller gives them |
+| [`suite.py run`](../../../runtime/testing/README.md) | every run | `suite.ran` | `status`, `found`, `passed`, `failed`, `errors`, `skipped`, `seconds`, `commit`, `line`, `suite`, `parts`, `partial`, `timed_out`, `expect_red` |
+| [`build.ps1`](../../../runtime/build/README.md) | every build | `build.ran` | `build`, `line`, `verdict`, `errors`, `warnings`, `hints`, `risky`, `unparsed`, `silencers`, `seconds`, `exit`, `overlay` |
 
 **Designed** - the type names are fixed in the writer; the tools do not record them yet:
 
 | Tool | Moment | Type | Data (proposal) |
 |---|---|---|---|
-| `runtime/testing` | every run | `suite.ran` | tests, failures, seconds, the commit, the mode (related or whole suite) |
-| `runtime/build` | every build | `build.ran` | the verdict, errors, warnings, hints, risky items, seconds |
 | `runtime/browser` | every verification | `browser.verified` | passed, failed, blocked, manual |
 | `runtime/guards`, `codepage.py` | when one stops or repairs | `guard.fired`, `encoding.repaired` | which guard, stopped or warned; lines repaired and left |
-| `close.py` | the closing | `session.closed` | the outcome, the task kind, each check held or not |
 | `memory_index.py` | the rebuild | `claim.recorded` | the claim's type, the agent or skill it is about, its confidence |
+
+Three limits of what is built. The close script cannot know how the work ended: `outcome`
+and `kind` are what the caller passes (`--outcome`, `--kind`), and absent otherwise. The
+suite line has no "related or whole" field: a related-tests run is made with the test
+runner itself, outside this tool, so it leaves no line (proposal: the session records it
+with `emit` when the trace needs it). The build runner is PowerShell and writes its line
+through the Python writer, so that the refusals live in one place: a machine without
+Python records no `build.ran`, and one printed line says so.
 
 How the comparison works: a state file beside the log (`tree-state.json`) keeps, per
 project, each step's rung and done flag, the progress lines seen and the change requests
@@ -147,7 +156,7 @@ trained on these lines does not, for a long time.
 1. The writer, its command line and its check - **built**.
 2. The three queues - **built**.
 3. The comparison between two measures of the trees - **built**.
-4. The close script, then the suite and the build.
+4. The close script, the suite run and the build - **built**.
 5. The four lines a session records.
 6. The tracer of [trace and score](trace-and-score.md), reading the log.
 

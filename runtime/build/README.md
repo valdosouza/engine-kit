@@ -36,6 +36,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <kit>\runtime\build\build.ps
 | `-Overlay` | A folder put **first** on the search path, so its units win over the base units of the same name (a per-client overlay). Refused unless the build says `overlaySupported` |
 | `-EnvFile` | The per-machine roots (default: `build.env.json` next to the projects file) |
 | `-DryRun` | Resolves everything and prints the command; runs nothing, writes nothing |
+| `-Events`, `-Session` | The case's event log: the run appends one `build.ran` line - the build's id, its line, the verdict, the counts, the seconds, the exit code - through the kit's [`runtime/events`](../events/README.md) writer (T146, design). It needs Python on the PATH; without it, or when the log cannot be written, one line says so and the build's result stands. No diagnostic text and no machine path enters the line |
 | `-List` | Lists the registered builds (needs no env file) |
 
 **Exit codes**: `0` compiled (CLEAN or SUFFICIENT), `1` BROKEN, `2` usage or configuration
@@ -120,7 +121,9 @@ first on the search path, a missing search folder skipped and listed, the respon
 every configuration refusal (exit 2: output inside a tree, no env file, unknown or
 ambiguous build, overlay not supported, missing required path), `-DryRun` writing
 nothing, `-List`, and every summary against the key sets and verdict values of
-[`summary.schema.json`](summary.schema.json). Last run: 45 of 45 checks on Windows
+[`summary.schema.json`](summary.schema.json), and the event line (`-Events`: one line per
+run with the summary's counts, a broken build recorded too, a log that cannot be written).
+Last run: 58 of 58 checks on Windows
 PowerShell 5.1; the summaries also validated against the schema with a draft-07
 validator. Not run: PowerShell 7, and this runner against a real compiler (the case's
 script it was distilled from ran against the case's compiler on every build it reported).
