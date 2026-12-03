@@ -176,12 +176,37 @@ makes `hook.ps1` trace on stderr, so an empty stderr proves that PowerShell neve
 Needs `sh`, PowerShell and git; the svn case needs `svn` and `svnadmin` and is skipped
 without them.
 
+## Minimal diff (T149) - the rule, no tool here
+
+The encoding guard finds charset-only lines; a minimal-diff gate generalises it to the
+whole change. **A change's diff holds only the intended lines**:
+
+- new and rewritten lines follow the project's charset policy (ASCII for most);
+- **existing lines, the byte-order mark and the line endings stay byte-identical** - a
+  file is never "normalised" inside a change; a normalisation is a change of its own, on
+  the owner's request;
+- edits are byte-safe: an editor or a byte-level tool, never a whole-file read and rewrite
+  through a code page ([`encoding-safe-edit`](../../skills/encoding-safe-edit/SKILL.md), T144).
+
+The gate compares every modified file with its base revision and fails on four findings:
+the byte-order mark added or removed, line endings changed, a charset-only line, an added
+non-ASCII character. **The fix is a revert and a re-apply of only the intended lines**,
+never a second normalisation on top. It runs before the work item's closing texts and
+before the commit.
+
+`candidate` (one case: case two, a multi-developer product team on a legacy code base
+with files in mixed encodings, where a one-line change showed as a whole-file diff - the
+byte-order mark gone and every dash rewritten - because the file had been saved through a
+code page and "normalised"). The kit ships the rule and the encoding guard's charset-only
+detection; a case writes the gate for its version control or asks for it to be ported.
+
 ## Techniques
 
 | # | Technique | Maturity ([labels](../../docs/MATURITY.md)) | Here |
 |---|---|---|---|
 | T54 | Encoding guard: configurable charset policy, post-edit and pre-commit hooks, charset-only changes found by folding lines | candidate (one case) | `encoding-guard.ps1` |
 | T55 | Revert guard: warn when the local change removes recently committed lines | candidate (one case) | `revert-guard.ps1` |
+| T149 | Minimal-diff hygiene gate: BOM, line endings, charset-only and added non-ASCII changes fail; fix by revert and re-apply | candidate (one case) | [the rule above](#minimal-diff-t149---the-rule-no-tool-here) |
 | T29 | Prepare-only for the irreversible: the agent prepares, the human executes; the harness "ask" list is the executable twin of the written rule | proven (two cases) | [HARNESS-PERMISSIONS.md](HARNESS-PERMISSIONS.md) |
 | T38 | Baseline-diff gate, its commit door: wired warn-only into the commit hook (EK#14) | operating | `hook.ps1` -> [`runtime/testing`](../testing/README.md) |
 

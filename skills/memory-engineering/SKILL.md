@@ -30,7 +30,8 @@ section 4 here. Register: [docs/TECHNIQUES.md](../../docs/TECHNIQUES.md).
 [`retain-knowledge`](../retain-knowledge/SKILL.md) and
 [`close-and-retain`](../close-and-retain/SKILL.md) (when logs are written and the flag
 is counted), the [`feedback-analyst`](../../agents/feedback-analyst.md) agent (reads the
-typed claims). Detail: [the consolidation cycle](references/consolidation.md).
+typed claims). Detail: [the consolidation cycle](references/consolidation.md),
+[stale check and quality scorecard](references/stale-and-quality.md) (T158, T159).
 **Changelog**: 2026-10-21 - wave 3: typed claims replace the body markers; the
 consolidation cycle is complete here (it was a summary); cards are the primary semantic
 layer and live in their own skill.

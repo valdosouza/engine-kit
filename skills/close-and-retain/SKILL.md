@@ -44,7 +44,8 @@ closing row: index row or exempt line, evidence file, two commits),
 [`scope-census`](../scope-census/SKILL.md) (the Scope line). Templates:
 [`CLOSE`](../../templates/CLOSE.template.md), [`DELIVERABLE`](../../templates/DELIVERABLE.template.md).
 Detail: [closing texts](references/closing-texts.md), [packaging](references/packaging.md),
-[deliverable gate](references/deliverable-gate.md).
+[deliverable gate](references/deliverable-gate.md), [workflow state, promoted knowledge and
+the session closure](references/state-and-closure.md) (T150, T160, T161).
 **Levels**: the skill is a level-2 piece ([adoption levels](../../docs/ADOPTION-LEVELS.md)).
 Its steps tagged *level 3* - the memory index, the card decisions, the consolidation flags -
 are not run below level 3, and the closing answer says so in one line ("card decisions:
@@ -229,6 +230,10 @@ session. For a work item it means:
 6. *level 3* - **The flags** - the area's unconsolidated logs (five or more), and a work
    item that leaves two or more sessions in one area: a consolidation cycle, now or named as
    the next task.
+7. **Promotion** (T160) - knowledge the work item was built on that lives only in its own
+   folder (a spec, a mechanics note) moves to the area's place, re-read against the
+   committed code, and the work item's document points to it
+   ([detail](references/state-and-closure.md#2-promote-knowledge-out-of-the-change-folder-t160)).
 
 ### 6. Packaging (T78)
 

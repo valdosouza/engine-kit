@@ -155,3 +155,11 @@ The owner's words, literally: "prepare o release da versão 0.8.0". In English: 
 | # | Date | Decision | Why |
 |---|---|---|---|
 | 38 | 2026-12-01 | **Version 0.8.0** for everything the kit gained since the 0.7.0 consolidation: the four waves and the exit-test stages, the convergence, the portfolio governance module, the publication as open source, the parity read against case zero's base, and the event log with its tracer and evaluator. **1.0.0 stays reserved** for the release that passes the portability proof (EK#8, unchanged). The release is cut as a tag `v0.8.0` on the commit that moves the version | EK#8 fixed 0.7.0 for the consolidation and reserved 1.0.0, and said nothing of the numbers between; an adopter pins a release tag ([INSTALLATION](INSTALLATION.md)), and the repository had none |
+
+## Version 0.9.0 (2026-12-03)
+
+The owner's words, literally: "Release 0.9.0".
+
+| # | Date | Decision | Why |
+|---|---|---|---|
+| 39 | 2026-12-03 | **Version 0.9.0** for what case two gave back to the kit: three maturity labels moved (T103, T104 to `candidate`; T60 to `proven`) and eighteen techniques added (T147-T164). **1.0.0 stays reserved** for the portability proof (EK#8, unchanged). The release is cut as a tag `v0.9.0` on the commit that moves the version, as for EK#38 | An adopter pins a release tag; new rows and moved labels are what a case on 0.8.0 needs to see under one number |

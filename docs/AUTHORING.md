@@ -164,6 +164,16 @@ Case values - paths, servers, names, keys - never appear in an agent: they come 
 case's knowledge base (the projects registry, the document the agent works on) or, for a
 client overlay, the client's notes file pointed to from `AGENTS.md` (T95).
 
+**What the agent decides (T163, recommended).** An agent holds judgment (section 1), so a
+new agent should say which calls it makes, in a `## What you decide` section after
+`## Role`: one row per decision - the question, the source that answers it, the exit on
+yes, the exit on no. A decision with no source is a question for the owner, not a row.
+And an agent is written **only after the work was done by hand once**: the hand run shows
+which decisions are real. It is recommended, not required (no check, and the kit's older
+agents gain it when they are next edited); `candidate`, from case two (a multi-developer
+product team), where an owner's draft for a new agent was a list of what it had to decide,
+and the table was made the first section of every agent written after it.
+
 ## 5. Inside a skill folder
 
 ```text
@@ -249,11 +259,27 @@ kit leaves out the part where the unattended mode skips the review pauses.
   go that opened the run covers only the steps it names; irreversible acts are
   prepare-only in both modes ([prepare-only](../skills/change-gate/references/prepare-only.md)).
 
+## 10. Scripts and gates: no machine path, honest counts
+
+Two rules for every script, hook and configuration the kit or a case ships:
+
+- **No machine path (T151).** No script, configuration or hook hardcodes a machine path -
+  the knowledge base's root, the code working copies, an interpreter. Each comes from an
+  environment variable with a sensible default (`${KB_ROOT:-<default>}`), and the case
+  lists its variables in one document. A configuration written by a setup script names the
+  variables where the tool expands them, and the resolved path only where it does not.
+  `operating` (case two, a multi-developer product team whose developers keep the base,
+  the code and the interpreter in different places on each machine). The test-side twin is section 7 of
+  [evidence integrity](../skills/test-gate/references/evidence-integrity.md#7-other-integrity-rules).
+- **Zero checked is not a pass (T148).** A gate reports how many items it covered; `0
+  checked` or `tool not found` is `not checked`, never a pass
+  ([evidence integrity, section 8](../skills/test-gate/references/evidence-integrity.md#8-zero-checked-is-not-a-pass-t148)).
+
 ## Checklist before adding a skill or an agent
 
 - [ ] It is the right kind (section 1): the judgment in an agent, the procedure in a skill, the checkable part in a script.
 - [ ] The description starts with "Use when", uses the words people type, and stays around 300 characters.
-- [ ] The required sections are there (section 3 or 4); an agent ends with the governance block, word for word.
+- [ ] The required sections are there (section 3 or 4); an agent ends with the governance block, word for word; a new agent says what it decides.
 - [ ] The maturity label matches the evidence; a part that never ran says so.
 - [ ] Under 500 lines; detail in `references/`; document shapes in `templates/`; scripts in `runtime/`.
 - [ ] Links resolve; the Scope line is there; no case content; fictional examples only.

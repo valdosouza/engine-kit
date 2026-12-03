@@ -35,7 +35,7 @@ with a neutral example, the wave block, moving to an annex) ·
 [references/save-and-resume.md](references/save-and-resume.md) ·
 [references/worktrees.md](references/worktrees.md) ·
 [references/ownership-partition.md](references/ownership-partition.md) ·
-[references/agent-runs.md](references/agent-runs.md) (design, never run: sub-agents driven unattended between two owner stops).
+[references/agent-runs.md](references/agent-runs.md) (sub-agents driven unattended between two owner stops; the loop caps and the parsing are `candidate`, the rest `design`).
 **Templates**: [`templates/FRONT_PROMPT.template.md`](../../templates/FRONT_PROMPT.template.md)
 and [`templates/RESUME_BLOCK.template.md`](../../templates/RESUME_BLOCK.template.md).
 

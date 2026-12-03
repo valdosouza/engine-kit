@@ -166,6 +166,9 @@ data gap (`G-<NNN>`), written, never skipped in silence.
   the register id). The mark changes only when the register does.
 - **A conflict is recorded by the agent and resolved by a person.** The agent never edits
   the legacy document to agree with the code, nor the code to agree with the document.
+- **An assistant's answer over the documents is a pointer, not a claim** (T154): the claim
+  is the passage it cites, read in the source. Harvesting a whole source with labels per
+  version, and closing items by evidence alone: [evidence-and-sources.md](evidence-and-sources.md).
 
 ## 6. The written blocks
 

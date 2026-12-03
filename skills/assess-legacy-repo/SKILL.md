@@ -44,7 +44,8 @@ models), [`decision-rounds`](../decision-rounds/SKILL.md) (intent questions, rou
 **Agent**: [`legacy-analyst`](../../agents/legacy-analyst.md) holds the judgment (which status,
 fact or intent, which point to re-check).
 **Detail**: [hypothesis validation](references/hypothesis-validation.md),
-[agent reading and re-check](references/agent-reading-recheck.md).
+[agent reading and re-check](references/agent-reading-recheck.md),
+[closing by evidence, legacy sources and mechanisms](references/evidence-and-sources.md) (T153-T156).
 **Templates**: [`HYPOTHESES.template.md`](../../templates/HYPOTHESES.template.md).
 **Tools**: [`runtime/data-probe/`](../../runtime/data-probe/README.md) (read-only queries),
 [`runtime/graph/`](../../runtime/graph/README.md) (code graphs).

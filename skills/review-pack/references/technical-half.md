@@ -81,6 +81,15 @@ is no real choice, say so in one line instead of inventing an option B.
   developer test). Confidence HIGH, MEDIUM or LOW; the assumptions that would move it.
 - Days owned by other roles (QA, analysis, configuration, upgrade, documentation) are
   shown on a separate line for planning and **never** summed into the developer's figure.
+- **Confidence uplift (T164, `candidate`).** Each estimate line is marked **V** (its
+  premise verified in the code at `file:line`) or **A** (assumed), and traced to the
+  requirements it serves (a requirement with no line is a finding). Every A is split into
+  *resolvable by reading* (code, base, history, registers) and *dependent on the client*.
+  The pack is **not handed over while a readable A is open**: the readable ones are resolved
+  in the same task, by read-only agents given a narrow numbered list of questions and what
+  is already known, each answer with its evidence; the estimate then gets a revision block
+  (old figure, new figure, why). Only client-dependent A's reach the meeting, as questions.
+  Case two (a multi-developer product team) runs it on its change-request review packs.
 
 ### Questions
 - Start from the requirements hand-over (open items and HIGH-impact unknowns), then add

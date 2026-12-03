@@ -33,6 +33,15 @@ You are the **<role>**. Your job is <the outcome you own>. You hold the judgment
 `<skill>` skill (`skills/<skill>/SKILL.md`, linked relatively) - read it before your
 first task.
 
+## What you decide *(recommended)*
+
+| Decision | Source that answers it | If yes | If no |
+|---|---|---|---|
+| <the question the agent answers itself> | <the file, registry or tool that settles it> | <the next step> | <the other exit: a stop, a question to the owner, another agent> |
+
+A decision with no source is a question for the owner, not a row. Write the agent only
+after the work was done by hand once.
+
 ## When to use
 
 | Trigger | Example request |

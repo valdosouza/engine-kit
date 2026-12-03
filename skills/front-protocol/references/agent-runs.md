@@ -1,10 +1,11 @@
-# Agent runs - sub-agents driven unattended between two owner stops (design, never run)
+# Agent runs - sub-agents driven unattended between two owner stops
 
 **Scope**: method
 
 Companion of [the front-protocol skill](../SKILL.md), section 1.3 (the per-wave execution
-block). **Maturity of every part on this page: `design`** - described, never run in a real
-case ([labels](../../../docs/MATURITY.md)). Techniques T103 (bounded agent loop), T104
+block). **Maturity**: sections 1 and 2 are `candidate` - part of each ran in one real case
+(below); every other part of this page is `design`, described and never run in a real case
+([labels](../../../docs/MATURITY.md)). Techniques T103 (bounded agent loop), T104
 (defensive parsing of agent output) and T107 (mid-run steering) in the
 [register](../../../docs/TECHNIQUES.md); the safety parts in sections 4 to 7 have no id of
 their own yet.
@@ -46,7 +47,7 @@ owner's go (T28) --> [ agent run: phases, sub-agents, reworks ] --> STOP: owner 
 Every part below is a guard **inside** that window. None of them replaces the owner's STOP
 or go; each one ends the run early or makes it resumable, never longer or wider.
 
-## 1. Bounded agent loop (T103) (design, never run)
+## 1. Bounded agent loop (T103) (candidate: part of it ran in one case)
 
 **The rule.** The run is a loop over phases (for example plan -> implement -> review ->
 memory) and it carries five limits, all written in the run's state file before the first
@@ -85,7 +86,18 @@ new go from the owner, recorded like any go (the change's `WORKLOG.md`), with th
 sets for it. A `blocked` or `failed` step is an item waiting for the owner, not a
 decision the run takes.
 
-## 2. Defensive parsing of agent output (T104) (design, never run)
+**What ran, and what did not.** Case two (a multi-developer product team) runs an
+unattended loop in its test-suite commit watcher (T75): for each new revision an agent
+drafts the tests, and the loop carries a timeout
+per agent call, an attempt cap (three incomplete attempts, then the revision is parked
+`blocked` and only a person's explicit retry runs one more; zero turns the cap off) and
+the end states `completed`, `retry` (a later pass after a delay) and `blocked` (provider
+access, quota, an outdated tool, the cap spent). Each attempt's prompt, output and logs
+are kept outside the tests tree. Its tests cover the cap. Not run there: the total
+iteration cap across phases, the consecutive-turn cap per phase and the rework cap - the
+watcher has one agent phase - and the `failed` end state.
+
+## 2. Defensive parsing of agent output (T104) (candidate: part of it ran in one case)
 
 **The rule.** Wherever the run reads a structured result from a sub-agent (a score, a
 verdict, a task list), it extracts it in a fixed order:
@@ -108,6 +120,13 @@ phase that cannot advance - the most common cause of a runaway loop.
 
 **How it meets the stops.** Parsing never decides anything the owner would. A value the
 run could not read is not a value; the owner sees the raw output in the log at the stop.
+
+**What ran, and what did not.** The same commit watcher (section 1) runs steps 1 and 4:
+the agent is told to write a report file, and the report counts only when it exists and
+every required section is in it, for the revision asked; an incomplete report, a timeout
+or a non-zero exit is never read as a result - the attempt is logged and becomes a retry,
+counted under the attempt cap. Steps 2 and 3 (the fenced block, the brace span) have not
+run: that watcher reads a file, never the raw output.
 
 ## 3. Mid-run steering (T107) (design, never run)
 

@@ -127,3 +127,24 @@ Conventions that make a table reviewable without opening the test code:
 - **Never edit the product to make a test pass or to make code reachable for the suite.**
   A correction the test reveals is a change of its own, red on the old code, green on the
   corrected one.
+
+## 8. Zero checked is not a pass (T148)
+
+Every gate, check and test run **reports how many items it covered**, beside its verdict:
+`12 files checked, 0 findings`. Then:
+
+- **`0 checked` is never a pass.** A gate that found nothing to check reports `not checked`
+  with the reason (no file matched, the scan depth missed a folder, the input was empty),
+  and the caller treats it like a missing result, not like success.
+- **A missing tool is never a pass.** No browser, no compiler, no test runner on this
+  machine: the gate prints `<tool> not found: not checked` and exits without a pass. It may
+  exit 0 so it does not block a colleague whose machine lacks the tool - but the record
+  says `not checked`, never `PASS`.
+- **A scope that silently shrinks is a finding.** When a gate covers fewer items than the
+  last run (a folder skipped, a pattern that stopped matching), it says so.
+
+`operating` (one case: case two, a multi-developer product team, where a registry check
+had silently skipped every client project because its scan stopped one folder level too
+early; the first run at the right depth found drift that had been invisible). The same
+idea for test counts is section 2; `not-run-here` in the baseline diff (T38) is its
+cousin.

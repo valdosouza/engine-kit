@@ -13,26 +13,26 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 
 | Tier | Rows | In kit | Partial | Planned | Done | Started |
 |---|---|---|---|---|---|---|
-| All techniques | 146 | 145 | 1 | 0 | 99% | 100% |
-| core | 78 | 77 | 1 | 0 | 99% | 100% |
-| candidate | 55 | 55 | 0 | 0 | 100% | 100% |
-| design | 13 | 13 | 0 | 0 | 100% | 100% |
+| All techniques | 164 | 163 | 1 | 0 | 99% | 100% |
+| core | 83 | 82 | 1 | 0 | 99% | 100% |
+| candidate | 70 | 70 | 0 | 0 | 100% | 100% |
+| design | 11 | 11 | 0 | 0 | 100% | 100% |
 
 ## By module
 
 | Module | Rows | In kit | Partial | Planned | Done |
 |---|---|---|---|---|---|
 | M0 The vessel (knowledge base) | 12 | 12 | 0 | 0 | 100% |
-| M1 Legacy assessment | 11 | 11 | 0 | 0 | 100% |
+| M1 Legacy assessment | 15 | 15 | 0 | 0 | 100% |
 | M1g Greenfield framing | 3 | 3 | 0 | 0 | 100% |
 | M2 Conceptualize | 2 | 2 | 0 | 0 | 100% |
-| M3 Decide | 8 | 8 | 0 | 0 | 100% |
-| M4 Change | 23 | 23 | 0 | 0 | 100% |
-| M5 Verify | 15 | 15 | 0 | 0 | 100% |
-| M6 Close and retain | 13 | 13 | 0 | 0 | 100% |
-| M7 Hygiene and guards | 12 | 12 | 0 | 0 | 100% |
-| M8 Self-improvement and authoring | 13 | 12 | 1 | 0 | 92% |
-| M9 Knowledge-ecosystem construction | 12 | 12 | 0 | 0 | 100% |
+| M3 Decide | 10 | 10 | 0 | 0 | 100% |
+| M4 Change | 25 | 25 | 0 | 0 | 100% |
+| M5 Verify | 16 | 16 | 0 | 0 | 100% |
+| M6 Close and retain | 17 | 17 | 0 | 0 | 100% |
+| M7 Hygiene and guards | 14 | 14 | 0 | 0 | 100% |
+| M8 Self-improvement and authoring | 15 | 14 | 1 | 0 | 93% |
+| M9 Knowledge-ecosystem construction | 13 | 13 | 0 | 0 | 100% |
 | M10 Portfolio governance | 22 | 22 | 0 | 0 | 100% |
 
 ## What is left, by wave
@@ -73,6 +73,10 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T83 | Shared-state analysis | writer matrix, per-environment gate matrix and crossing-failure history; an unknown cell says unknown | operating | core | in kit | 4 | [`agents/pipeline-builder.md`](../agents/pipeline-builder.md); [`templates/PIPELINE.template.md`](../templates/PIPELINE.template.md) |
 | T84 | Override-parity reading | a step that lands on an overridden method quotes the override, the base and the predecessor conditions | operating | candidate | in kit | 4 | [`agents/pipeline-builder.md`](../agents/pipeline-builder.md); [`templates/PIPELINE.template.md`](../templates/PIPELINE.template.md) |
 | T94 | Read-only data probe | the query runner refuses write keywords and DDL without an explicit flag, proves the session read-only by a write the database refuses, and caps the rows; no stored credential | proven | core | in kit | 4 | [`runtime/data-probe`](../runtime/data-probe); [`skills/assess-legacy-repo`](../skills/assess-legacy-repo) |
+| T153 | Close open items by evidence | an item that needs no owner's choice closes only on a file:line fact that answers all of it; people and legacy documents only narrow it; every repository read is registered; the owner can reopen | candidate | candidate | in kit | 4 | [`skills/assess-legacy-repo/references/evidence-and-sources.md`](../skills/assess-legacy-repo/references/evidence-and-sources.md) |
+| T154 | An AI answer is a pointer, not evidence | an assistant's answer over old documents only finds the passage it cites; the claim comes from the passage; an answer that cites nothing is not evidence | operating | core | in kit | 4 | [`skills/assess-legacy-repo/references/evidence-and-sources.md`](../skills/assess-legacy-repo/references/evidence-and-sources.md); [`skills/assess-legacy-repo/references/hypothesis-validation.md`](../skills/assess-legacy-repo/references/hypothesis-validation.md) |
+| T155 | Source-driven harvest with labels per version | list a legacy source before reading it; copy a fixed source with its hash, list a live one; harvest with deterministic scripts; test each atomic statement on every version named, one label column per version | candidate | candidate | in kit | 4 | [`skills/assess-legacy-repo/references/evidence-and-sources.md`](../skills/assess-legacy-repo/references/evidence-and-sources.md) |
+| T156 | Mechanism discovery by self-registration and fan-in | shared extension points are found by scanning self-registration calls and the fan-in of shared units; each gets a box and a registry section with re-runnable counts | candidate | candidate | in kit | 4 | [`skills/assess-legacy-repo/references/evidence-and-sources.md`](../skills/assess-legacy-repo/references/evidence-and-sources.md) |
 
 ## M1g - Greenfield framing
 
@@ -101,6 +105,8 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T85 | Review pack + answer round-trip | the pack removes discovery from the meeting; questions are published after the owner confirms them; answers are quoted, classified and registered | operating | core | in kit | 1 | [`skills/review-pack`](../skills/review-pack) |
 | T109 | Source or not found | a claim about how a system works needs a source in code or a recorded decision; without one the text says not found | operating | core | in kit | 1 | [`templates/AGENTS.template.md`](../templates/AGENTS.template.md) |
 | T130 | Shared decision register for sibling products | each row points to both products' registers; whoever decides on one side consults the other | candidate | candidate | in kit | 3 | [`skills/decision-rounds/references/ids-and-registers.md`](../skills/decision-rounds/references/ids-and-registers.md) |
+| T162 | Owner companion over ordered open items | each area keeps its open items in one block in fixed order; one question per message; only the named owner's answer is recorded, in place, in their words; only its mechanical effect is applied; friction is logged | candidate | candidate | in kit | 4 | [`skills/decision-rounds/references/owner-companion.md`](../skills/decision-rounds/references/owner-companion.md) |
+| T164 | Estimate confidence uplift | each estimate line is verified at file:line or assumed; an assumption resolvable by reading is resolved before the pack is handed over; only client-dependent assumptions reach the meeting | candidate | candidate | in kit | 4 | [`skills/review-pack/references/technical-half.md`](../skills/review-pack/references/technical-half.md) |
 
 ## M4 - Change
 
@@ -121,14 +127,16 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T81 | Divergence-point debugging | symptom, recall, state map and first diverging statement; the fix goes there | operating | core | in kit | 2 | [`skills/change-gate`](../skills/change-gate) |
 | T82 | Path integrity + contract first | never cite a symbol you have not read; a cross-tier change is done only when every tier resolves | operating | core | in kit | 2 | [`skills/change-gate`](../skills/change-gate) |
 | T97 | Multi-repository publish run | one run per front across repositories: create what is missing, untrack .env, branch, commit, push, open the pull request or print the compare URL, summary per repository; prepare-only by default | candidate | candidate | in kit | 3 | [`runtime/publish/publish_plan.py`](../runtime/publish/publish_plan.py) |
-| T103 | Bounded agent loop | total iteration cap, consecutive-turn cap per phase, timeout per phase, rework cap, end states completed, retry, blocked and failed | design | design | in kit | 4 | [`skills/front-protocol/references/agent-runs.md`](../skills/front-protocol/references/agent-runs.md) |
-| T104 | Defensive parsing of agent output | fenced block first, else first brace to last; a failure is logged and becomes a retry | design | design | in kit | 4 | [`skills/front-protocol/references/agent-runs.md`](../skills/front-protocol/references/agent-runs.md) |
+| T103 | Bounded agent loop | total iteration cap, consecutive-turn cap per phase, timeout per phase, rework cap, end states completed, retry, blocked and failed | candidate | candidate | in kit | 4 | [`skills/front-protocol/references/agent-runs.md`](../skills/front-protocol/references/agent-runs.md) |
+| T104 | Defensive parsing of agent output | fenced block first, else first brace to last; a failure is logged and becomes a retry | candidate | candidate | in kit | 4 | [`skills/front-protocol/references/agent-runs.md`](../skills/front-protocol/references/agent-runs.md) |
 | T105 | Blocked step, cascade skip | a blocked step is recorded with its blocker and never improvised around; the run moves to the next ready step and skips the steps that depend on it | operating | core | in kit | 2 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md) |
 | T107 | Mid-run steering | the owner adds a rule, rolls a phase back or corrects a score while the run is live; the run records it | design | design | in kit | 4 | [`skills/front-protocol/references/agent-runs.md`](../skills/front-protocol/references/agent-runs.md) |
 | T111 | Execution card | before the first yes: tie the work to its step and milestone, cite rules by id, run the collision pre-flight, refuse a step still waiting for a decision | candidate | candidate | in kit | 2 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md) |
 | T113 | Guided console filling | fill a web console from a versioned sheet: local pre-flight, owner gates, resume when the item exists, look before claiming | design | design | in kit | 3 | [`skills/console-fill`](../skills/console-fill) |
 | T131 | Draft DDL beside the prompt | never applied, parser-checked, reviewed, migration number left to confirm; once superseded its header points to the final migration | candidate | candidate | in kit | 3 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md) |
 | T138 | Independent reader before the yes | a clean-context read-only agent reads the execution card against the tree, the decisions and the code - coverage, decisions, real prerequisites, collisions, a test someone else can run, gaps; every finding is checked at its source | candidate | candidate | in kit | 2 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md) |
+| T147 | Version stack gate | resolve the code's version from where it lives (VCS URL, branch, folder, project row), read that version's stack profile, stamp the first answer, stay inside the profile; a script checks the profile against the build files | candidate | candidate | in kit | 4 | [`skills/change-gate/references/version-and-design.md`](../skills/change-gate/references/version-and-design.md) |
+| T152 | Legacy design minimum | placement, the existing extension point and the seam instead of a pure design principle set; a structural blocker is recorded in the change folder, never refactored inside the change | candidate | candidate | in kit | 4 | [`skills/change-gate/references/version-and-design.md`](../skills/change-gate/references/version-and-design.md) |
 
 ## M5 - Verify
 
@@ -149,6 +157,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T112 | Dev-server orchestration | free the target ports, start each service in the background, watch the logs while booting, fix known failures or ask | candidate | candidate | in kit | 3 | [`skills/dev-servers`](../skills/dev-servers) |
 | T132 | Visual identity as code | design tokens are the single source of colours; a test checks the contrast of every pair | candidate | candidate | in kit | 3 | [`skills/delivery-gates/references/probes-and-walk.md`](../skills/delivery-gates/references/probes-and-walk.md) |
 | T139 | Suite once per step | each change runs its own test and the tests related to its files; what the related mode cannot see asks for the fences; the whole suite runs once at the end of the step and only that run is the suite proof | candidate | candidate | in kit | 2 | [`skills/change-gate/references/batch-execution.md`](../skills/change-gate/references/batch-execution.md); [`skills/test-gate`](../skills/test-gate) |
+| T148 | Zero checked is not a pass | every gate reports how many items it covered; 0 checked or a missing tool is not checked, never a pass; a scope that silently shrinks is a finding | operating | core | in kit | 4 | [`skills/test-gate/references/evidence-integrity.md`](../skills/test-gate/references/evidence-integrity.md); [`docs/AUTHORING.md`](../docs/AUTHORING.md) |
 
 ## M6 - Close and retain
 
@@ -162,11 +171,15 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T50 | Derived memory index | a full-text SQLite index rebuilt from the markdown, never the source of record | operating | core | in kit | 3 | [`runtime/memory_index.py`](../runtime/memory_index.py); [`runtime/build-memory-index.ps1`](../runtime/build-memory-index.ps1) |
 | T51 | Product journal + lesson deadline | one insight per line, append-only; a method lesson reaches the kit within one working session; the master prompt improves itself | operating | core | in kit | 3 | [`JOURNAL.md`](../JOURNAL.md) |
 | T78 | Change packaging | every new file is added to version control when it is created; nothing unversioned at hand-over; fix and tests in two commits | operating | core | in kit | 3 | [`skills/close-and-retain/references/packaging.md`](../skills/close-and-retain/references/packaging.md); [`runtime/close/close.py`](../runtime/close/close.py) |
-| T92 | Deliverable gate | the artifact language is fixed; never the root folder; the markdown is the record and binaries are exports beside it | operating | core | in kit | 3 | [`skills/close-and-retain/references/deliverable-gate.md`](../skills/close-and-retain/references/deliverable-gate.md); [`templates/DELIVERABLE.template.md`](../templates/DELIVERABLE.template.md) |
+| T92 | Deliverable gate | the artifact language is fixed; never the root folder; the markdown is the record and binaries are exports beside it; evidence binaries (screenshots, dumps) support the tracker and are not committed to the base | operating | core | in kit | 3 | [`skills/close-and-retain/references/deliverable-gate.md`](../skills/close-and-retain/references/deliverable-gate.md); [`templates/DELIVERABLE.template.md`](../templates/DELIVERABLE.template.md) |
 | T93 | Link and provenance hygiene | links only to markdown; source files as plain text; every derived document carries the revision of its source | operating | core | in kit | 2 | [`agents/docs-writer.md`](../agents/docs-writer.md) |
 | T96 | Weekly evidence report | worked and handed over is what counts; filter by author; date by the change date | operating | candidate | in kit | 3 | [`skills/weekly-report`](../skills/weekly-report); [`runtime/weekly/weekly_commits.py`](../runtime/weekly/weekly_commits.py) |
 | T110 | The base is the record | decisions and defined processes are written to the base while the work is resolved; the assistant's memory is not a source | operating | core | in kit | 1 | [`templates/AGENTS.template.md`](../templates/AGENTS.template.md); [`skills/retain-knowledge`](../skills/retain-knowledge) |
 | T114 | Staged release through the official API | validate, upload to a track, staged rollout with a brake; production only with the owner | design | design | in kit | 3 | [`skills/staged-release`](../skills/staged-release) |
+| T150 | Workflow state per change + blocking close | one state file per change lists every step and gate with its result, written by the tools; a status line in every reply; a skip is a line only the developer writes; the close refuses a row with neither | candidate | candidate | in kit | 4 | [`skills/close-and-retain/references/state-and-closure.md`](../skills/close-and-retain/references/state-and-closure.md) |
+| T158 | Two-level stale check | a code-citing document records the revision it was read at; level 1 flags a cited file changed after it, level 2 only when the later diff touches the cited lines; the tool only reports, an ambiguous name is reported, never guessed | candidate | candidate | in kit | 4 | [`skills/memory-engineering/references/stale-and-quality.md`](../skills/memory-engineering/references/stale-and-quality.md) |
+| T160 | Promote work-item knowledge | knowledge a change was built on that lives only in its folder moves to the area's place, re-read against the committed code, in the same task; the change document points to it | operating | core | in kit | 4 | [`skills/close-and-retain/references/state-and-closure.md`](../skills/close-and-retain/references/state-and-closure.md); [`skills/close-and-retain/SKILL.md`](../skills/close-and-retain/SKILL.md) |
+| T161 | Session closure lifecycle | every session ends with a closure in four steps - park its own files, keep or discard the knowledge, prepare the commit of its own base files, archive or hand off - so open sessions are only work in progress | candidate | candidate | in kit | 4 | [`skills/close-and-retain/references/state-and-closure.md`](../skills/close-and-retain/references/state-and-closure.md) |
 
 ## M7 - Hygiene and guards
 
@@ -184,6 +197,8 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T90 | Toolchain pinning | exact pins or vendored source; a version bump is a decision; never latest; never run a tool's init at the base root | operating | core | in kit | 1 | [`runtime/graph/install-graph-tool.ps1`](../runtime/graph/install-graph-tool.ps1); [`runtime/graph/requirements.txt`](../runtime/graph/requirements.txt) |
 | T142 | Workspace cleaner | one folder per project, in step with its server; a duplicate leaves only after the proof - nothing only here, its head on the remote, no real change, its ignored configuration equal, no sign of use; check mode by default | candidate | candidate | in kit | 3 | [`agents/workspace-cleaner.md`](../agents/workspace-cleaner.md) |
 | T144 | Encoding-safe edit | detect a file's encoding from its bytes before the edit, edit at the byte level in that encoding, scan for the replacement character after, repair from an intact copy by the lines' skeleton | candidate | candidate | in kit | 2 | [`skills/encoding-safe-edit`](../skills/encoding-safe-edit); [`runtime/guards/codepage.py`](../runtime/guards/codepage.py) |
+| T149 | Minimal-diff hygiene gate | a change's diff holds only the intended lines: BOM, line-ending, charset-only and added non-ASCII changes fail against the base revision; the fix is a revert and a re-apply, never a normalisation | candidate | candidate | in kit | 4 | [`runtime/guards/README.md`](../runtime/guards/README.md) |
+| T151 | Machine-path indirection | no script, configuration or hook hardcodes a machine path; paths come from environment variables with defaults, listed in one document | operating | core | in kit | 4 | [`docs/AUTHORING.md`](../docs/AUTHORING.md) |
 
 ## M8 - Self-improvement and authoring
 
@@ -191,7 +206,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 |---|---|---|---|---|---|---|---|
 | T58 | Feedback analyst | mines the logs and proposes agent edits; a human approves | design | design | in kit | 3 | [`agents/feedback-analyst.md`](../agents/feedback-analyst.md) |
 | T59 | Evaluate the harness | trace per session, composite score, Pareto front; promote or reject by data | design | design | in kit | 3 | [`skills/evaluate-harness`](../skills/evaluate-harness); [`runtime/events/trace.py`](../runtime/events/trace.py); [`runtime/events/score.py`](../runtime/events/score.py) |
-| T60 | Honesty audit | every status says operating or design; no silent upgrades | operating | core | in kit | 3 | [`docs/MATURITY.md`](../docs/MATURITY.md) |
+| T60 | Honesty audit | every status says operating or design; no silent upgrades | proven | core | in kit | 3 | [`docs/MATURITY.md`](../docs/MATURITY.md) |
 | T61 | Adoption-first merge | retire only with a counterpart; migrate by script with a dry run; never fix content during a migration | operating | core | in kit | 3 | [`docs/MIGRATION.md`](../docs/MIGRATION.md); [`runtime/migration`](../runtime/migration) |
 | T62 | Agent vs skill authoring guide | an agent holds judgment, a skill a fixed procedure; required sections; under 500 lines | operating | core | in kit | 3 | [`docs/AUTHORING.md`](../docs/AUTHORING.md); [`runtime/kit_lint.py`](../runtime/kit_lint.py); [`templates/AGENT.template.md`](../templates/AGENT.template.md) |
 | T63 | Abstraction ladder | one manifest, audience tiers by depth, fixed statuses; every box links a real document | operating | candidate | in kit | 1 | [`skills/abstraction-ladder`](../skills/abstraction-ladder); [`runtime/ladder/generator.py`](../runtime/ladder/generator.py) |
@@ -202,6 +217,8 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T101 | Multi-tool runner | one runner interface, one implementation per assistant tool, so a skill or agent runs unchanged in each | design | design | in kit | 4 | [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md) |
 | T106 | Dual-mode skills | a skill runs interactively or unattended with the variables an orchestrator passes, without a fork | design | design | in kit | 4 | [`docs/AUTHORING.md`](../docs/AUTHORING.md) |
 | T146 | Event log | the tool that measured a fact appends one JSON line when it happens - counts and pointers, never content, append-only, absent rather than estimated; the trace per session is added up from the lines instead of read from prose | design | design | in kit | 3 | [`skills/evaluate-harness/references/event-log.md`](../skills/evaluate-harness/references/event-log.md); [`runtime/events`](../runtime/events); [`runtime/portfolio/tree_events.py`](../runtime/portfolio/tree_events.py) |
+| T159 | Knowledge-quality scorecard | a re-runnable read-only tool scores the base on five points - one fact per file, a first line that says when to use it, indexes that point to the pieces, old facts marked, the reason written; new and touched files comply, no backfill | candidate | candidate | in kit | 4 | [`skills/memory-engineering/references/stale-and-quality.md`](../skills/memory-engineering/references/stale-and-quality.md) |
+| T163 | Explicit agent decision table | a new agent states what it decides - one row per decision with its source and an exit each way - and is written only after the work was done by hand once | candidate | candidate | in kit | 4 | [`docs/AUTHORING.md`](../docs/AUTHORING.md); [`templates/AGENT.template.md`](../templates/AGENT.template.md) |
 
 ## M9 - Knowledge-ecosystem construction
 
@@ -219,6 +236,7 @@ the kit is not registered by any such row. Maturity labels: [MATURITY.md](MATURI
 | T73 | Mold factory | two hand-written pieces become molds; agents generate the rest from the mold, the real schema and non-negotiable rules | operating | core | in kit | 2 | [`skills/mold-factory`](../skills/mold-factory) |
 | T95 | Case-neutral AI layer | no client names in agents or skills; client specifics sit behind a pointer to a per-client notes file | operating | core | in kit | 1 | [`skills/kb-setup`](../skills/kb-setup); [`templates/AGENTS.template.md`](../templates/AGENTS.template.md); [`runtime/kit_lint.py`](../runtime/kit_lint.py) |
 | T141 | Build cleaner | the registered build run for any session; the project's own warnings and hints fixed by class under one rule - behaviour untouched, else reported as needing a decision; never a suppression; at most five rounds | candidate | candidate | in kit | 2 | [`agents/build-cleaner.md`](../agents/build-cleaner.md) |
+| T157 | Rebuildable process documentation | a process document lets someone who never saw the code rebuild it in any language: trigger, inputs, rules, states, contracts, permissions, errors; file:line is evidence only | operating | core | in kit | 4 | [`agents/pipeline-builder.md`](../agents/pipeline-builder.md) |
 
 ## M10 - Portfolio governance
 

@@ -45,6 +45,11 @@ made-up place; it does not forbid creating the standard folder the formula names
 - **Binary formats are exports** - a word-processor document, a PDF, slides, a spreadsheet -
   generated from the markdown and saved **beside it with the same base name**. The binary is
   never the only copy: it has no diff, no search and no link.
+- **Evidence binaries are not knowledge.** Screenshots, recordings, report pages and row
+  dumps that prove a test support the tracker's history (attached there when wanted); they
+  are not committed to the knowledge base. The test report, the suite run and the walk are
+  markdown and carry the results and numbers in their text (case two: evidence files had
+  started to fill the base's history and were moved back to the developers' disks).
 - **Names**: `<Topic>-<YYYY-MM-DD>.md` in the artifact language, words joined by hyphens, no
   spaces. A ticket folder's fixed files keep their fixed names (`CLOSE.md`, `PLAN.md`).
 

@@ -22,8 +22,8 @@ rounds and their convergence check. The rounds (T21) and the ids and registers (
 `proven`; the assumption ledger and the release word (T23) are `operating` (one case); the
 business-rule files and
 their gate (T24) are `candidate` — optional, a project opts in. Worked examples:
-[references/ids-and-registers.md](references/ids-and-registers.md) and
-[references/assumptions-and-release.md](references/assumptions-and-release.md); the rule
+[references/ids-and-registers.md](references/ids-and-registers.md),
+[references/assumptions-and-release.md](references/assumptions-and-release.md) and [owner companion](references/owner-companion.md) (T162, `candidate`); the rule
 file starts from [`templates/RULE.template.md`](../../templates/RULE.template.md).
 **Changelog**: 2026-09-04 — question format rule added (evidence + options + explicit recommendation: in a real round, the only
 answer that diverged was the one question asked without a recommendation); Round 0 gains step 0 (check the decisions already recorded; split pending items into

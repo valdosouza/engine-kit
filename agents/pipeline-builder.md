@@ -8,7 +8,8 @@ tools: [read, search, edit, terminal, task]
 
 **Scope**: method
 **Maturity**: operating
-**Parts**: the pipeline builder (T68) and shared-state analysis (T83) - `operating`;
+**Parts**: the pipeline builder (T68), shared-state analysis (T83) and rebuildable
+documents (T157) - `operating`;
 override-parity reading (T84) - `candidate`, only for systems with per-client overlays.
 
 ## Role
@@ -378,6 +379,11 @@ extended the map of the failing path before any fix proposal. What it taught:
    row or the code.
 8. **Read-only on every environment.** Values are asked or read in a read-only session;
    nothing is written to a configuration, a database or a tracker.
+9. **Rebuildable from the document (T157).** A pipeline document lets a developer who never
+   saw the code rebuild the process from scratch in any language: it states the trigger,
+   inputs, rules and validations, states, contracts, permissions, error cases and offline
+   behaviour in plain terms, without framework words; `file:line` is evidence beside each
+   step, never a substitute for saying what the step does.
 
 ## Governance (mandatory, every task)
 

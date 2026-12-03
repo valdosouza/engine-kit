@@ -9,6 +9,79 @@ Newest first. Every entry: what changed, why, and where the evidence came from
 
 Nothing yet.
 
+## [0.9.0] - 2026-12-03 - what a real adopter gave back
+
+One step of the best-of-both round between the kit and case two's base, released on its
+own ([EK#39](DECISIONS.md)): what case two ran since it adopted the kit comes back as three
+label changes and eighteen new techniques. The kit holds 35 skills, 13 agents, 17 runtime
+tool groups and 28 templates, unchanged; the register lists 164 techniques, 163 in the kit
+and one partial (T100, the portability proof). A case on 0.8.0 reads the two lists at the
+end of the entry below: neither asks it to change anything.
+
+- **What a real adopter gave back (2026-12-03): three labels move, eighteen techniques
+  join (T147-T164)**. Case two (a multi-developer product team on a compiled legacy product
+  kept in SVN) compared all 146 rows of the register with its own base and handed the kit
+  what it had run since. Read in that case's material, described here, never imported.
+  The register lists 164 techniques: 163 in the kit, one partial (T100).
+  - **Labels** ([MATURITY.md](docs/MATURITY.md), no silent upgrade):
+    - **T103 bounded agent loop and T104 defensive parsing: `design` -> `candidate`**. First
+      real run: the test-suite commit watcher (T75) of case two drives one agent per new
+      revision with a timeout per call, an attempt cap (three incomplete attempts park the
+      revision `blocked`; only a person's retry runs one more; covered by its tests), the
+      end states completed, retry and blocked, and a report file accepted only when every
+      required section is there - never a default. Still unrun, and said so on
+      [agent-runs.md](skills/front-protocol/references/agent-runs.md): the total and
+      per-phase caps, the rework cap, `failed`, and the fenced-block and brace extraction.
+      `candidate`, not core: an unattended loop fits some projects only.
+    - **T60 honesty audit: `operating` -> `proven`**. Second case: a maturity line on all of
+      case two's 70 skills and agents, checked by its close script.
+    - **Kept**: T52 (already `proven`); T53 (the second case runs "never the value" inside a
+      diff gate, not the report with risk and plan); T98 (two of the lint's six checks);
+      T74 (the kit's install journal was distilled from case two's suite installer, so
+      seven more of its setup scripts using it are the same case, not a second one); T16
+      (a template field, not yet run on a process); T140 (a session commits only its own
+      files, but no declared owner and no refusal of another session's request).
+  - **New rows, each where its procedure already lives** (`candidate` unless marked
+    `operating`, core):
+    - [change-gate, version and design](skills/change-gate/references/version-and-design.md):
+      **T147** version stack gate; **T152** legacy design minimum.
+    - [assess-legacy-repo, evidence and sources](skills/assess-legacy-repo/references/evidence-and-sources.md):
+      **T153** close open items by evidence; **T154** an AI answer is a pointer, not
+      evidence (`operating`, also a bullet in hypothesis-validation section 5); **T155**
+      source-driven harvest with labels per version; **T156** mechanism discovery by
+      self-registration and fan-in.
+    - [close-and-retain, state and closure](skills/close-and-retain/references/state-and-closure.md):
+      **T150** workflow state per change and a blocking close; **T160** promote work-item
+      knowledge (`operating`, also step 7 of the retention chain in the skill); **T161**
+      session closure lifecycle, with the commit kept prepare-only.
+    - [memory-engineering, stale and quality](skills/memory-engineering/references/stale-and-quality.md):
+      **T158** two-level stale check; **T159** knowledge-quality scorecard.
+    - [decision-rounds, owner companion](skills/decision-rounds/references/owner-companion.md):
+      **T162** owner companion over ordered open items.
+    - [test-gate, evidence integrity](skills/test-gate/references/evidence-integrity.md)
+      section 8 and [AUTHORING](docs/AUTHORING.md) section 10: **T148** zero checked is not
+      a pass (`operating`); **T151** machine-path indirection (`operating`, AUTHORING).
+    - [guards README](runtime/guards/README.md): **T149** minimal-diff hygiene gate - the
+      rule only; the kit ships no gate script for it yet.
+    - [pipeline-builder](agents/pipeline-builder.md), rule 9: **T157** rebuildable process
+      documentation (`operating`).
+    - [AUTHORING](docs/AUTHORING.md) section 4 and the
+      [agent template](templates/AGENT.template.md): **T163** explicit agent decision
+      table - recommended, not required: no check, and the 13 agents gain it when next
+      edited.
+    - [review-pack, technical half](skills/review-pack/references/technical-half.md),
+      Estimate: **T164** estimate confidence uplift.
+  - **Folded, no row**: evidence binaries are not knowledge - a bullet of the deliverable
+    gate, and T92's rule says it. **Not taken as a row**: "no update-and-retry after a
+    failed agent commit" - in the kit agents never commit (T29); one paragraph in
+    [prepare-only](skills/change-gate/references/prepare-only.md) section 1 for a case
+    that lets them.
+  - **Journal**: 22 lines, one per insight, each naming where it landed.
+  - **Adopters: re-check**: none - no gate sentence, adoption line, file location or
+    release word of `AGENTS.md` changed.
+  - **Case files to reshape**: none required. A case that adopts T150 adds a state file per
+    change; one that adopts T158 adds `read_at` to new code-citing documents.
+
 ## [0.8.0] - 2026-12-01 - convergence, open source, the event log
 
 Everything the kit gained since the 0.7.0 consolidation, released under one number

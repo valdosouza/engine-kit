@@ -27,6 +27,11 @@ reaches another person or system; a **human executes** it.
 Adding a new file to version control locally (so nothing is left unversioned) is a
 reversible, local step and part of the single pass; sending it anywhere is not.
 
+A case that decides to let an agent commit some files itself (its own knowledge-base
+files at a session's close, for example) records that decision and keeps one more rule:
+**a failed agent commit stops and reports**. The agent never updates, merges or retries
+to make it pass - an out-of-date working copy or a conflict is the human's to resolve.
+
 ## 2. How a prepared operation is handed over
 
 One block per operation, in execution order, with everything the human needs and nothing
